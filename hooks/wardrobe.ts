@@ -540,7 +540,9 @@ export const wear = (look: Look | undefined, capped = 0): void => {
   if (look === undefined) return
   const { outfit, top, face, year } = look
   const clothes: Clothes | undefined = outfit && OUTFITS[outfit]
+  let head = 0
   worn.body = (x, y, h) => {
+    head = x
     const at = x + paint.turned
     if (clothes !== undefined) {
       const from = clothes.isWhole === true ? 0 : COLLAR
@@ -559,7 +561,11 @@ export const wear = (look: Look | undefined, capped = 0): void => {
     }
     worn.leg = (x, y, h) => lay(x, y, 2, h - 1.5, clothes.leg ?? clothes.sleeve)
   }
-  if (face !== undefined) worn.face = (left, y, gap) => FACES[face](left, left + gap, y, year)
+  // When he looks aside his eyes move behind his glasses, which stay on his face.
+  if (face !== undefined) worn.face = (left, y, gap) => {
+    const on = Math.max(head + 2.5, Math.min(head + 19.5 - gap, left))
+    FACES[face](on, on + gap, y, year)
+  }
 }
 /** How many pieces a sleeve has, which move with the arm in it. */
 export const SLEEVE = 2

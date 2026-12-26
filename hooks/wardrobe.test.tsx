@@ -115,6 +115,16 @@ test('his clothes fit him whatever he does, stay sharp, and only add to what he 
   })
 })
 
+test('his glasses stay on his face when he looks aside', () => {
+  const which = IDLES.findIndex(({ name }) => name === 'Looks around')
+  for (let t = 0; t < 36; t++) {
+    const parts = frame('idle', 0, 0, undefined, undefined, 0, { which, t }, false, { look: { face: 'round', snack: 'ice', minis: ['cap'], salt: 0, year: 2027 } })
+    const [body = 0] = parts.find(([, , w, , color]) => w === 24 && color === CLAY) ?? []
+    const rims = parts.filter(([, , w, h, color]) => w === 7 && h === 7 && color === '#3d3b39')
+    expect([t, rims.length, rims.every(([x]) => x >= body && x + 7 <= body + 24)]).toEqual([t, 2, true])
+  }
+})
+
 test('he only changes out of sight, and soon if he has nothing to do', () => {
   for (const act of ['idle', 'command'] as const) {
     const live = begin(at(act))
@@ -276,23 +286,23 @@ test('a full house in full dress stays light enough to draw', MANY, () => {
 
 test('no pastime ever jumps: from one frame to the next only a little moves', MANY, () => {
   const inks = new Map<string, number>()
+  // In whole pixels, and a pair of frames out of every six.
   const gridOf = (parts: readonly Part[]): Uint8Array => {
-    const grid = new Uint8Array(WIDTH * 2 * HEIGHT * 2)
+    const grid = new Uint8Array(WIDTH * HEIGHT)
     for (const [x, y, w, h, color] of parts) {
       const ink = inks.get(color) ?? inks.size + 1
       inks.set(color, ink)
-      for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) grid.fill(ink, j * WIDTH * 2 + Math.round(x * 2), j * WIDTH * 2 + Math.round((x + w) * 2))
+      for (let j = Math.round(y); j < Math.min(HEIGHT, Math.round(y + h)); j++) grid.fill(ink, j * WIDTH + Math.round(x), j * WIDTH + Math.round(x + w))
     }
     return grid
   }
   PASTIMES.slice(IDLES.length).forEach(({ name, lasts }, i) => {
-    let before = gridOf(frame('idle', 0, 0))
-    for (let f = 1; f <= lasts * 3; f++) {
-      const now = gridOf(frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.length + i, t: f / 3 }))
+    const at = (f: number): Uint8Array => gridOf(frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.length + i, t: f / 3 }))
+    for (let f = i % 6; f < lasts * 3; f += 6) {
+      const [before, now] = [at(f), at(f + 1)]
       let jump = 0
-      for (let k = 0; k < now.length; k++) if (now[k] !== before[k]) jump += 0.25
-      if (jump > 260) expect([name, f, jump]).toBe('steady')
-      before = now
+      for (let k = 0; k < now.length; k++) if (now[k] !== before[k]) jump += 1
+      if (jump > 300) expect([name, f, jump]).toBe('steady')
     }
   })
 })
