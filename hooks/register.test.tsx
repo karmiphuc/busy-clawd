@@ -200,8 +200,8 @@ test('his thoughts, his snores and the helpers come round without a jump', MANY,
     expect([t, Math.abs(dots(t + 1) - dots(t)) <= 1]).toEqual([t, true])
     // Two rows of a letter at most, as one goes and another comes.
     expect([t, Math.abs(letters(t + 1) - letters(t)) <= 32]).toEqual([t, true])
-    // A nod of its body, and a line on its little screen.
-    for (const id of [0, 1, 2]) expect([t, id, differenceOf(helper(id, t), helper(id, t + 1)) <= 80]).toEqual([t, id, true])
+    // A nod of its body, with its hat and its glasses, and a line on its little screen.
+    for (const id of [0, 1, 2]) expect([t, id, differenceOf(helper(id, t), helper(id, t + 1)) <= 110]).toEqual([t, id, true])
   }
   // There are no letters over his head yet when he falls asleep.
   expect([letters(0) <= 12, letters(1) <= 16]).toEqual([true, true])

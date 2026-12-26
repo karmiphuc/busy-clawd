@@ -6,6 +6,8 @@ import type { Plane, Reading, Show } from './mail'
 import { IDLES } from './idles'
 import { handsRest, HEIGHT, isScreenAct, JUMP, restOf } from './scenes'
 import type { Between, Helper, Idle, Scene, Shown } from './scenes'
+import { TALLEST } from './wardrobe'
+import type { Outfit } from './wardrobe'
 
 /** He moves thirty times a second, and does everything else at a third of that. */
 export const FRAME_MS = 33
@@ -59,7 +61,7 @@ const PUT_AWAY = 12
 const ALOFT = 6
 export const COVER = 6
 /** How far down hides a helper, and how many frames it waits for the one before it to be on its way up. */
-const HELPER_HEIGHT = 16
+const HELPER_HEIGHT = 12 + TALLEST
 const APART = 4
 /** A helper whose work came to nothing goes down more slowly, and when several do at once, each starts a little after the last. */
 const SLOWLY = 0.55
@@ -162,6 +164,9 @@ export type Live = {
   idle?: Idle & { away?: number }
   untilIdle: number
   lately: number[]
+  /** What he has on, and what he should have on by now. He only ever changes out of sight. */
+  outfit?: Outfit | undefined
+  due?: Outfit | undefined
 }
 
 /** Starts off quickly, goes a touch too far and settles. */
@@ -258,6 +263,13 @@ export const change = (live: Live): void => {
   // Out of sight, or on his feet, there is no screen to see changing.
   if (live.swap !== undefined || seatOf(live.scene, 0) === -1) delete live.cover
 }
+
+/**
+ * Whether he may duck down only to change his clothes: he stands about or sleeps, with nothing else going on. Any other time
+ * he changes when he next goes down anyway, on his way to his desk or away from it.
+ */
+const canChange = ({ scene, wanted, swap, finishing, idle, leftOn, cap, isLookingUp }: Live): boolean =>
+  (scene === 'idle' || scene === 'sleep') && wanted === scene && swap === undefined && finishing === undefined && idle === undefined && leftOn === undefined && cap === 0 && isLookingUp !== true
 
 /** Everyone already in place, for when he is first drawn. */
 export const begin = (doing: Doing): Live => {
@@ -402,6 +414,7 @@ export const tick = (live: Live, isWatched = true): void => {
   const isLingering = live.wanted === 'done' && seatOf(live.scene, live.computer) !== -1
   live.lingered = isLingering ? live.lingered + 1 : 0
   moveOn(live)
+  if (live.due !== live.outfit && canChange(live)) live.swap = 0
 }
 
 /** One frame of finishing off: what is on his screen runs on to its end, and whatever he was passing the time with goes away. */
@@ -499,11 +512,15 @@ export const move = (live: Live, room: number, isStill: boolean): void => {
     if (live.swap !== undefined || (live.finishing !== undefined && !isHeld(live))) change(live)
     delete live.swap
     delete live.cover
+    live.outfit = live.due
     live.aloft = fullAloft(live.scene)
   } else {
     if (live.swap !== undefined) {
       live.swap += 1
-      if (live.swap === DUCK) change(live)
+      if (live.swap === DUCK) {
+        change(live)
+        live.outfit = live.due
+      }
       if (live.swap >= DUCK + RISE) delete live.swap
     } else finish(live)
     passOver(live)
@@ -577,6 +594,7 @@ export const betweenOf = (live: Live): Between => {
     off: off / GOES_OFF,
     cap,
     cocoa,
+    outfit: live.outfit,
     leftOn: terminalOf(live),
     press: live.press,
     show,
@@ -585,9 +603,9 @@ export const betweenOf = (live: Live): Between => {
 }
 /** The same with motion turned down: held still, his hands are off the keys and nothing is on its way in or out. */
 export const stillOf = (live: Live): Between => {
-  const { cap, cocoa, leftOn, show } = betweenOf(live)
+  const { cap, cocoa, leftOn, outfit, show } = betweenOf(live)
 
-  return { beat: 0, isResting: true, show, cap, cocoa, press: { n: 0, p: 0, up: 1, sat: 1 }, leftOn: leftOn && { ...leftOn, t: 18, ...(leftOn.over !== undefined && { over: 5 }) } }
+  return { beat: 0, isResting: true, show, cap, cocoa, outfit, press: { n: 0, p: 0, up: 1, sat: 1 }, leftOn: leftOn && { ...leftOn, t: 18, ...(leftOn.over !== undefined && { over: 5 }) } }
 }
 
 /** How far down behind the message box he is himself. */

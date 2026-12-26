@@ -1,4 +1,5 @@
 import { CLAY, ease, edge, GRAY, hand, HAND, HEIGHT, HELPER_WIDTH, INK, LEFT, LINE, paint, PALE, PAPER, put, r, times, within } from './pixels'
+import { glasses, hat } from './wardrobe'
 import type { Look } from './pixels'
 
 /**
@@ -570,15 +571,15 @@ const leansOut = (u: number, away: number, place: Place): Staged => {
 
 // ---- A call on their screens ----
 
-/** Someone's picture on a screen, by its hat. */
-const portrait = (x: number, floor: number, hat: string, isShut: boolean): void => {
-  r(x - 2, floor - 12, 4, 2, hat)
-  r(x - 4, floor - 10, 8, 2, hat)
+/** A helper's picture on a screen, with its hat and its glasses. */
+const portrait = (x: number, floor: number, id: number, isShut: boolean): void => {
+  hat(id, x, floor - 8)
   r(x - 6, floor - 8, 12, 8, CLAY)
+  glasses(id, x - 4, x + 3, floor - 8)
   ;[x - 4, x + 3].forEach(q => r(q, floor - (isShut ? 5 : 6), 1, isShut ? 1 : 2, INK))
 }
 /** The helper is on, or the one before still on its way out, and what he types to it fills a bubble that then goes off to the left. */
-const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }: Place, hatOf: (id: number) => string): Staged => {
+const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }: Place): Staged => {
   const { leaves } = goesAway(away)
 
   return {
@@ -591,9 +592,9 @@ const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }
       const [x, y, w, h] = glass
       r(x, y, w, h, WALL)
       const comes = was === undefined ? ease(u, 0, 2) : ease(u, 1, 2.5)
-      if (was !== undefined && comes === 0) portrait(x + 9, y + h - 1 + 14 * ease(u, 0, 1), hatOf(was), false)
+      if (was !== undefined && comes === 0) portrait(x + 9, y + h - 1 + 17 * ease(u, 0, 1), was, false)
       // With no mini to be seen, it nods here.
-      else portrait(x + 9, y + h - 1 + 14 * Math.max(1 - comes, leaves), hatOf(to), isSeen !== true && isNodding(u, ARRIVES - 0.5))
+      else portrait(x + 9, y + h - 1 + 17 * Math.max(1 - comes, leaves), to, isSeen !== true && isNodding(u, ARRIVES - 0.5))
       const go = Math.max(ease(u, TYPED, ARRIVES), leaves)
       const left = x + 13 - go * 13
       const wide = Math.round((w - 15) * (1 - go) * comes)
@@ -607,11 +608,11 @@ const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }
 }
 
 /** Everything of one moment of a show at one of the computers. `isRight` is for the big keyboard, where he may be on either key. */
-export const stage = (show: Show, computer: number, isRight: boolean, hatOf: (id: number) => string): Staged => {
+export const stage = (show: Show, computer: number, isRight: boolean): Staged => {
   const { way, isGetting, t, away = 0 } = show
   const place = placeAt(computer, isRight)
   if (way === 'plane') return { ex: 0, ey: 0, isAside: isIn(t, 1, 9) && away === 0, lift: 5 * during(t, 0.5, 7, 2.5) * (1 - ease(away, 0, 1)), low: [0, 0] }
-  if (way === 'call') return calls(show, t, away, place, hatOf)
+  if (way === 'call') return calls(show, t, away, place)
 
   return (way === 'jelly' ? (isGetting ? comesThrough : pushesIn) : isGetting ? leansOut : isTaken)(t, away, place)
 }

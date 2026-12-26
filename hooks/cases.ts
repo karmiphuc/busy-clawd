@@ -2,6 +2,7 @@ import type { Shell } from '../types'
 import { during, him, isIn, mug } from './idles'
 import { BLUE, body, CLAY, clicked, ease, edge, eyes, GOLD, GRAY, HAND, hand, INK, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
 import type { Look, Part } from './pixels'
+import { glasses, hat } from './wardrobe'
 
 /**
  * The times something is out of the ordinary: he can't get through to Claude, the usage has run out, a helper's work
@@ -141,7 +142,7 @@ export const NOTICED = [5, 20] as const
  * A helper whose work failed or was stopped, `u` tenths of a second ago: its little screen gives out, it taps the side
  * twice, shrugs and shuts the lid. Only one that failed gets the cross and the smoke, since nothing went wrong otherwise.
  */
-export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: boolean): void => {
+export const gaveOut = (u: number, hasFailed: boolean, id: number, isBlinking: boolean): void => {
   const nudge = isIn(u, 5.5, 7) || isIn(u, 8.5, 10) ? 1 : 0
   const shrug = during(u, 11.5, 18, 2)
   const isReaching = isIn(u, 4, 11)
@@ -165,9 +166,9 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
   if (u < 11) r(13 + nudge + (isReaching ? 1 : 0), isReaching ? 38 : 41, 2, 2, HAND)
   // At its laptop, and then at him.
   const ex = u < 11 ? 1 : 0
+  glasses(id, 3 + ex + nudge, 10 + ex + nudge, top)
   ;[3, 10].forEach(q => (shrug > 0.5 || isBlinking ? r(q + ex - (ex > 0 ? 1 : 0) + nudge, top + 3, 2, 1, INK) : r(q + ex + nudge, top + 2, 1, 2, INK)))
-  r(5 + nudge, top - 4, 4, 2, hat)
-  r(3 + nudge, top - 2, 8, 2, hat)
+  hat(id, 7 + nudge, top)
 }
 /** In a narrow window it is only a picture on his screen, and there the call drops. */
 export const callDrops = (x: number, y: number, w: number, h: number, hasFailed: boolean): void => {
@@ -300,7 +301,7 @@ const perched = (top: number, sit: number, air: number, look: Look, ex: number, 
   else {
     const down = Math.round(sit) + give
     stub(8, 36 + down - arms)
-    stub(35, 36 + down - arms)
+    stub(35, 36 + down - arms, true)
     body(12, 28 + down, 20 - down)
     r(14, 47, 5, 2, HAND)
     r(29, 47, 5, 2, HAND)

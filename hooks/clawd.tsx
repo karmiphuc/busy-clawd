@@ -7,6 +7,7 @@ import type { Live } from './motion'
 import { deliver } from './post'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
+import { outfitAt } from './wardrobe'
 
 type Props = Doing & { room: number }
 
@@ -32,6 +33,7 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, ...doing }, surface) => {
   if (mine === undefined) {
     const fresh = { live: begin(doing), room }
     const { live } = fresh
+    live.outfit = live.due = outfitAt(new Date())
     mine = fresh
     lives.set(surface, fresh)
     let drawn = ''
@@ -42,6 +44,7 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, ...doing }, surface) => {
       frames = (frames + 1) % FRAMES_PER_TICK
       const isStill = surface.isMotionReduced
       // He only passes the time while there is someone to see it, and motion is welcome.
+      if (frames === 0) live.due = outfitAt(new Date())
       if (frames === 0) tick(live, surface.isWindowFocused && !isStill)
       deliver(live, fresh.room, isStill)
       move(live, fresh.room, isStill)

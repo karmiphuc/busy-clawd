@@ -1,4 +1,4 @@
-import { BLUE, body, CLAY, ease, edge, eyes, GOLD, GRAY, GREEN, hand, HAND, INK, legs, LINE, paint, PALE, PAPER, pick, r, RED, stub, times } from './pixels'
+import { BLUE, body, ease, edge, eyes, GOLD, GRAY, GREEN, hand, HAND, INK, leg, legs, LINE, paint, PALE, PAPER, pick, r, RED, stub, times } from './pixels'
 import type { Look } from './pixels'
 
 /**
@@ -34,9 +34,9 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
   const { into } = paint
   const at = (dx + lean) * into
   const give = Math.round(squash * into)
-  ;([2, 6, 16, 20] as const).forEach((q, i) => r(12 + dx * into + q, 43, 2, 5 - Math.round((feet[i] ?? 0) * into), CLAY))
+  ;([2, 6, 16, 20] as const).forEach((q, i) => leg(12 + dx * into + q, 43, 5 - Math.round((feet[i] ?? 0) * into)))
   stub(8 + at, 36 - left * into + give)
-  stub(35 + at, 36 - right * into + give)
+  stub(35 + at, 36 - right * into + give, true)
   body(12 + at, 28 + give, 16 - give)
   if (look !== 'none') eyes(16 + at + ex * into, 32 + give + ey * into, into < 0.5 ? 'open' : look, 14)
 }
@@ -171,7 +171,7 @@ export const IDLES: readonly Pastime[] = [
       // His body comes down over his legs, and then his toes poke out.
       legs(12, 44)
       stub(8, 35 + down)
-      stub(35, 35 + down)
+      stub(35, 35 + down, true)
       body(12, Math.min(31, 28 + down), down === 4 ? 17 : 16)
       if (down === 4) {
         r(14, 46, 5, 2, HAND)
@@ -301,7 +301,9 @@ export const IDLES: readonly Pastime[] = [
     draw: t => {
       // His eyes slide round one side, out of sight, and back from the other.
       const slide = (t < 8 ? ease(t, 2, 8) * 7 : t > 46 ? -7 * (1 - ease(t, 46, 53)) : 20) * paint.into
+      paint.turned = slide
       him({ look: 'none', lean: isIn(t, 14, 40) ? wave(t, 13) : 0 })
+      paint.turned = 0
       ;[16, 30].forEach(x => {
         const at = x + slide
         if (at >= 13 && at <= 33) r(at, 32, 2, 4, INK)

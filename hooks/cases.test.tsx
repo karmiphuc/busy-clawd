@@ -263,7 +263,7 @@ test('a helper whose work comes to nothing taps, shrugs, shuts its laptop and du
       if (count(its, RED) === SMALL_CROSS) crosses += 1
       smoke += its.filter(([, , , , color]) => color === LINE).filter(([, y]) => y < 32).length
       sparks += its.filter(([, , w, , color]) => color === GOLD && w <= 1).length
-      its.filter(([, , w, , color]) => color === HAT && w === 4).forEach(([, y]) => void (highest = Math.min(highest, y)))
+      its.filter(([, , w, , color]) => color === HAT && w === 6).forEach(([, y]) => void (highest = Math.min(highest, y)))
       if (its.some(([, y, w]) => y === 45 && w === 20) && its.some(([, , w, h, color]) => color === GRAY && w === 16 && h < 8)) lids += 1
       // He looks over at it, off straight ahead to his left.
       if (parts.some(([x, , w, h, color]) => color === DARK && w === 2 && h === 4 && x === 2 * HELPER_WIDTH + 12 + 16)) looks += 1

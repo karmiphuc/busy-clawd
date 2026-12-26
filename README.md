@@ -8,14 +8,27 @@ A small Clawd who stands on the message box in the Claude desktop app and acts o
 
 > Fan-made. Not made, endorsed or supported by Anthropic. Clawd and the Claude logo belong to Anthropic.
 
+## Wardrobe
+
+This is a fork of [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd), who made him and all his animations. It adds clothes.
+
+![Clawd in a suit, in striped pyjamas and as he came, and five minis in different hats and glasses](docs/wardrobe.png)
+
+- **Suit:** Monday to Friday, 9:00 to 18:00.
+- **Pyjamas:** every night, 22:00 to 7:00.
+- **The rest of the time** he is as he came.
+- **The minis** each get one of seven hats in one of eight colours, and about half of them wear glasses.
+
+He goes by your computer's clock, and only changes out of sight behind the message box. The hours are at the top of `hooks/wardrobe.ts`.
+
 ## Install
 
-**In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `samyin999/busy-clawd`, then choose **Add plugin**.
+**In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `karmiphuc/busy-clawd`, then choose **Add plugin**.
 
 **From a command line:**
 
 ```
-claude plugin install busy-clawd --marketplace samyin999/busy-clawd
+claude plugin install busy-clawd --marketplace karmiphuc/busy-clawd
 ```
 
 **To update him**, run these two, then restart Claude:
@@ -151,6 +164,7 @@ claude plugin test .
 | `hooks/mail.ts` | the planes, calls and letters |
 | `hooks/post.ts` | when a message is played, and what cuts it short |
 | `hooks/idles.ts` | the 24 idles |
+| `hooks/wardrobe.ts` | the suit, the pyjamas and their hours, the hats and the glasses |
 | `hooks/pixels.ts` | colours, sizes and drawing |
 | `hooks/clicks.ts` | how he and the minis answer a click |
 | `hooks/clawd.tsx` | draws each frame and hears clicks |

@@ -1,6 +1,6 @@
 {
   "name": "busy-clawd",
-  "owner": { "name": "samyin999" },
+  "owner": { "name": "karmiphuc" },
   "description": "busy-clawd, a small Clawd on the message box who acts out what Claude is doing.",
   "plugins": [
     {

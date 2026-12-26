@@ -113,7 +113,8 @@ test('a paper plane lands before there is a page', () => {
 })
 
 test('when he calls one agent after another, the next face only comes up once the last has gone', () => {
-  const hats = ['#f2bd4b', '#2f8560', '#6aabf1']
+  // The widest piece of each hat: a cap, a top hat and a bobble hat.
+  const hats = [['#f2bd4b', 8, 3], ['#2f8560', 10, 1.5], ['#6aabf1', 8, 2]]
   const wrong: unknown[] = []
   const { live, tell, play } = film({ helpers: [0, 1, 2] }, 1, 3)
   play(45)
@@ -122,7 +123,7 @@ test('when he calls one agent after another, the next face only comes up once th
   play(200, parts => {
     if (live.show?.way !== 'call') return
     // Whose hat is on his screen.
-    const who = hats.findIndex(hat => parts.some(([x, , w, h, color]) => x > 3 * HELPER_WIDTH + 54 && w === 8 && h === 2 && color === hat))
+    const who = hats.findIndex(([ink, wide, high]) => parts.some(([x, , w, h, color]) => x > 3 * HELPER_WIDTH + 48 && w === wide && h === high && color === ink))
     if (who >= 0 && who !== seen.at(-1)) seen.push(who)
   })
   if (JSON.stringify(seen) !== '[0,1,2]') wrong.push(seen)

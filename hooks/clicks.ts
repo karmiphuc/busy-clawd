@@ -3,7 +3,8 @@ import type { ClientPointerEvent } from 'claude-code'
 import { IDLES } from './idles'
 import { FRAMES_PER_TICK, hasMoment, timeOf, wake } from './motion'
 import type { Live } from './motion'
-import { CLAY, clicked, eyes, HAND, HEIGHT, INK, LINE, paint, put } from './pixels'
+import { CLAY, clicked, eyes, HAND, HEIGHT, INK, LINE, paint, put, worn } from './pixels'
+import { glasses, SLEEVE } from './wardrobe'
 import { frame, HELPER_WIDTH, isScreenAct, PER_COLUMN, PER_ROW } from './scenes'
 import type { Idle, Part, Scene } from './scenes'
 
@@ -227,11 +228,13 @@ export const typing = (live: Live): Live['helpers'] =>
 
 const half = (n: number): number => Math.round(n * 2) / 2
 const isMiniBody = ([, , w, , color]: Part): boolean => w === 12 && color === CLAY
-/** Lifts the last piece drawn of this size and color: the right arm, whoever's it is. */
-const lift = (w: number, h: number, color: string, by: number): void => {
+/** Lifts the last piece drawn of this size and color: the right arm, whoever's it is, and what comes right after it: its sleeve. */
+const lift = (w: number, h: number, color: string, by: number, sleeve = 0): void => {
   const at = paint.parts.findLastIndex(part => part[2] === w && part[3] === h && part[4] === color)
-  const arm = paint.parts[at]
-  if (arm !== undefined) paint.parts[at] = [arm[0], arm[1] - by, w, h, color]
+  if (at === -1) return
+  paint.parts.slice(at, at + 1 + sleeve).forEach(([x, y, ...rest], i) => {
+    paint.parts[at + i] = [x, y - by, ...rest]
+  })
 }
 
 /** Draws his eyes on the way round to whoever clicked, or smiling at them, and his arm if he waves. */
@@ -242,7 +245,7 @@ const drawHim = (hello: Hello, isStill: boolean, left: number, y: number, gap: n
 
     return frames >= 0
   }
-  lift(5, 4, CLAY, Math.round(armOf(hello)))
+  lift(5, 4, CLAY, Math.round(armOf(hello)), worn.arm === undefined ? 0 : SLEEVE)
   // What floated over him goes a row at a time from the top, rather than all at once.
   paint.parts.push(...zs.slice(age))
   const body = paint.parts.findLast(([, , w, , color]) => w === 24 && color === CLAY)
@@ -257,16 +260,18 @@ const drawHim = (hello: Hello, isStill: boolean, left: number, y: number, gap: n
   return true
 }
 /** The same for a helper, half his size, with the arm it types with. */
-const drawMini = (hello: Hello, isStill: boolean): boolean => {
+const drawMini = (id: number, hello: Hello, isStill: boolean): boolean => {
   const { frames = -1, letGo } = hello
   const top = (paint.parts.findLast(isMiniBody)?.[1] ?? 0) - paint.drop
   const turn = isStill ? 0 : turnOf(hello)
-  const smile = (from: number): void =>
-    [from, from + 7].forEach(q => {
+  const smile = (from: number): void => {
+    glasses(id, from, from + 7, top)
+    ;[from, from + 7].forEach(q => {
       put(q - 1, top + 3, 1, 1, INK)
       put(q, top + 2, 1, 1, INK)
       put(q + 1, top + 3, 1, 1, INK)
     })
+  }
   if (isStill && frames >= 0) smile(4)
   if (isStill) return frames >= 0
   const by = half(armOf(hello) / 2)
@@ -275,7 +280,10 @@ const drawMini = (hello: Hello, isStill: boolean): boolean => {
   // One that has just finished has its own smile.
   if (turn === 0 || letGo?.isAll === true) return false
   if (turn === 1) smile(3)
-  else [4, 11].forEach(q => put(half(q - turn), top + 2, 1, 2, INK))
+  else {
+    glasses(id, half(4 - turn), half(11 - turn), top)
+    ;[4, 11].forEach(q => put(half(q - turn), top + 2, 1, 2, INK))
+  }
 
   return true
 }
@@ -300,6 +308,6 @@ export const greet = (live: Live, isStill: boolean): void => {
   clicked.mini = id => {
     const mini = minis.get(id)?.hello
 
-    return mini !== undefined && drawMini(mini, isStill)
+    return mini !== undefined && drawMini(id, mini, isStill)
   }
 }
