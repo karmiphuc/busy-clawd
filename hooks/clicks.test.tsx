@@ -728,9 +728,9 @@ test('a real press on him gets a smile, and the right button, hovering, letting 
     expect([floatColumns, body[0]]).toEqual([floatColumns, room * HELPER_WIDTH + 24])
     for (const button of ['right', 'middle'] as const) expect(await smilesAfter(onto(body, button))).toBe(false)
     for (const type of ['move', 'up', 'enter', 'leave'] as const) expect(await smilesAfter({ ...onto(body), type })).toBe(false)
-    // Just past his arm, over his head, between his feet, and where the minis would be.
+    // Just past his arm, over his head and any hat, between his feet, and where the minis would be.
     const left = room * HELPER_WIDTH
-    for (const [x, y] of [[left + 53, 37], [left + 36, 20], [left + 29, 47], [left / 2 + 1, 40]] as const) expect([x, y, await smilesAfter(down(x, y))]).toEqual([x, y, false])
+    for (const [x, y] of [[left + 53, 37], [left + 36, 12], [left + 29, 47], [left / 2 + 1, 40]] as const) expect([x, y, await smilesAfter(down(x, y))]).toEqual([x, y, false])
     expect(await smilesAfter(onto(body))).toBe(true)
     await ui.unmount()
   }
