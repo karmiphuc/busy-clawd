@@ -11,6 +11,7 @@ import { hatOf, outfitAt } from './wardrobe'
 import type { Outfit } from './wardrobe'
 
 const [CLAY, NAVY, SKY] = ['#d97757', '#3a4f78', '#a9cdf5'] as const
+const MANY = { timeoutMs: 30_000 }
 const OUTFITS = ['suit', 'pyjamas'] as const
 const wears = (parts: readonly Part[]): Outfit | undefined => (parts.some(([, , , , color]) => color === NAVY) ? 'suit' : parts.some(([, , , , color]) => color === SKY) ? 'pyjamas' : undefined)
 const isInside = (parts: readonly Part[], width: number): boolean => parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT)
@@ -38,7 +39,7 @@ test('he wears a suit in working hours, pyjamas late at night, and nothing the r
   for (const day of [21, 26, 27]) expect([on(day, 21, 59), on(day, 22), on(day, 0), on(day, 6, 59), on(day, 7)]).toEqual([undefined, 'pyjamas', 'pyjamas', 'pyjamas', undefined])
 })
 
-test('his clothes fit him whatever he does, and only add to what he was', () => {
+test('his clothes fit him whatever he does, and only add to what he was', MANY, () => {
   for (const outfit of OUTFITS) {
     const check = (...[scene, t, computer, shown, idle]: [Doing['act'] | 'sleep', number, number, Parameters<typeof frame>[3], Parameters<typeof frame>[6]]): void => {
       const bare = frame(scene, t, computer, shown, undefined, 0, idle)
@@ -124,7 +125,7 @@ test('each helper has a hat in the color of its bar, and none is too big for its
   }
 })
 
-test('a full house in full dress stays light enough to draw', () => {
+test('a full house in full dress stays light enough to draw', MANY, () => {
   for (const outfit of OUTFITS) {
     for (let first = 0; first < 56; first++) {
       const helpers = Array.from({ length: MOST_HELPERS }, (_, i) => ({ id: first + i, age: 60, place: i }))

@@ -28,6 +28,9 @@ export const outfitAt = (now: Date): Outfit | undefined => {
 const NAVY = '#3a4f78'
 const LAPEL = '#52699a'
 const SKY = '#a9cdf5'
+const STRIPE = '#6ea9e6'
+const TIE = '#cc3a44'
+const BRASS = '#e6b54a'
 const COTTON = { suit: NAVY, pyjamas: SKY } as const
 /** How far under the top of his head his collar is. His eyes stay clear of it. */
 const COLLAR = 10
@@ -41,14 +44,14 @@ const suit = (x: number, y: number): void => {
     put(at + dx, y + dy, w, h, LAPEL)
     put(at + dx + 1, y + dy, w - 2, h, PAPER)
   })
-  put(at + 11, y, 2, 3, RED)
-  put(at + 11.5, y + 3, 1, 1, RED)
-  put(at + 11.5, y + 5, 1, 0.5, GOLD)
+  put(at + 11, y, 2, 3, TIE)
+  put(at + 11.5, y + 3, 1, 1, TIE)
+  put(at + 11.5, y + 5, 1, 0.5, BRASS)
   put(at + 18, y + 2, 2, 1, PAPER)
 }
 const pyjamas = (x: number, y: number): void => {
   put(x, y, 24, 20, SKY)
-  ;[2, 5, 8, 15, 18, 21].forEach(dx => put(x + dx, y, 1, 20, BLUE))
+  ;[2, 5, 8, 15, 18, 21].forEach(dx => put(x + dx, y, 1, 20, STRIPE))
   const at = x + paint.turned
   put(at + 8, y, 8, 1, PAPER)
   put(at + 9.5, y + 1, 5, 0.5, PAPER)
