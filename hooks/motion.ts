@@ -3,11 +3,12 @@ import { canGetOff, canLookUp, GIVES_OUT, isGesturing, LAST_PRESS, ROUND, showsE
 import type { LeftOn, Press } from './cases'
 import { holdsWork } from './mail'
 import type { Plane, Reading, Show } from './mail'
-import { IDLES } from './idles'
+import { PASTIMES } from './parties'
+import { QUIET } from './festivals'
 import { handsRest, HEIGHT, isScreenAct, JUMP, restOf } from './scenes'
 import type { Between, Helper, Idle, Scene, Shown } from './scenes'
-import { TALLEST } from './wardrobe'
-import type { Outfit } from './wardrobe'
+import { dressFor, hasFace, hasHat, TALLEST } from './wardrobe'
+import type { Day, Look } from './wardrobe'
 
 /** He moves thirty times a second, and does everything else at a third of that. */
 export const FRAME_MS = 33
@@ -44,6 +45,8 @@ const ASLEEP_AFTER = 3000
 /** Tenths of a second until he first finds something to do, counted from the end of a response, and between one and the next. */
 const FIRST_IDLE = 40
 const IDLE_GAP = 400
+/** On a festival there is more to do. */
+const FESTIVE_GAP = 220
 /** He does this many other things before he does the same one again. */
 const REMEMBERS = 12
 
@@ -164,9 +167,16 @@ export type Live = {
   idle?: Idle & { away?: number }
   untilIdle: number
   lately: number[]
-  /** What he has on, and what he should have on by now. He only ever changes out of sight. */
-  outfit?: Outfit | undefined
-  due?: Outfit | undefined
+  /** Whether he feels like wearing something else. */
+  isRestless?: boolean
+  /** What day it is, and which one he dressed for. He only ever changes out of sight. Without a day he wears nothing. */
+  day?: Day
+  dressedFor?: string
+  look?: Look | undefined
+  /** Tenths of a second he has been at his desk without a break, whether he gets hungry this time, and how much of his snack is there. */
+  load: number
+  isHungry: boolean
+  snack: number
 }
 
 /** Starts off quickly, goes a touch too far and settles. */
@@ -264,6 +274,33 @@ export const change = (live: Live): void => {
   if (live.swap !== undefined || seatOf(live.scene, 0) === -1) delete live.cover
 }
 
+/** How long he works before he gets hungry, and how often he does at all, how often he picks something else while he is down anyway, and how many pastimes it takes until he does it only for fun. */
+const HUNGRY = 120
+const PECKISH = 0.75
+const CHANGES = 0.3
+const BORED = 0.12
+/** Puts something on him, if it is time to, or he feels like it. */
+export const dress = (live: Live, isDue = false): void => {
+  const { day, look } = live
+  if (day === undefined || (!isDue && look !== undefined && live.dressedFor === day.key && live.isRestless !== true && Math.random() >= CHANGES)) return
+  // His helpers keep the hats they have.
+  live.look = { ...dressFor(day), ...(look !== undefined && live.helpers.length > 0 && { minis: look.minis, salt: look.salt }) }
+  live.dressedFor = day.key
+  delete live.isRestless
+}
+/** Now and then, once a pastime is over, he goes down to change for no reason at all. */
+const isBored = (live: Live): boolean => live.isRestless === true
+/** Something to pass the time with: on a festival mostly what belongs to it, and never what doesn't go with his hat or his face. */
+const pickPastime = ({ day, look, lately }: Live): number => {
+  const all = PASTIMES.map((pastime, i) => ({ ...pastime, i })).filter(({ i, not }) => !lately.includes(i) && !(not === 'hat' && hasHat(look)) && !(not === 'face' && hasFace(look)))
+  const usual = all.filter(({ when, isNew }) => when === undefined && (isNew !== true || day !== undefined))
+  const festive = all.filter(({ when }) => when?.some(name => day?.festivals.includes(name)) === true)
+  const isQuiet = day?.festivals.some(name => QUIET.includes(name)) === true
+  const calm = isQuiet ? usual.filter(({ isNew }) => isNew !== true) : usual
+  const from = festive.length > 0 && Math.random() < 0.7 ? festive : calm
+
+  return from[Math.floor(Math.random() * from.length)]?.i ?? 0
+}
 /**
  * Whether he may duck down only to change his clothes: he stands about or sleeps, with nothing else going on. Any other time
  * he changes when he next goes down anyway, on his way to his desk or away from it.
@@ -278,7 +315,7 @@ export const begin = (doing: Doing): Live => {
   // Nor is a message from before. Each kind goes on taking turns from how many there have been.
   const seen = doing.mail?.at(-1)?.id ?? 0
   const post = { waiting: [], seen, turns: { plane: seen % 2 === 0, jelly: seen % 2 === 0 } }
-  const live: Live = { doing, wanted: scene, scene, since: 0, part: 0, beat: 0, aloft: 0, cap: 0, cocoa: 0, lingered: 0, computer: doing.computer, helpers: [], lids: lids(), post, mailed: 0, planes: [], untilIdle: FIRST_IDLE, lately: [] }
+  const live: Live = { doing, wanted: scene, scene, since: 0, part: 0, beat: 0, aloft: 0, cap: 0, cocoa: 0, lingered: 0, computer: doing.computer, helpers: [], lids: lids(), post, mailed: 0, planes: [], load: 0, isHungry: true, snack: 0, untilIdle: FIRST_IDLE, lately: [] }
   change(live)
   delete live.cover
   live.aloft = fullAloft(scene)
@@ -330,13 +367,13 @@ const passTime = (live: Live, isWatched: boolean): void => {
   if (live.idle !== undefined) {
     if (live.idle.away !== undefined) return
     live.idle.t += 1
-    if (live.idle.t < (IDLES[live.idle.which]?.lasts ?? 0)) return
+    if (live.idle.t < (PASTIMES[live.idle.which]?.lasts ?? 0)) return
     delete live.idle
-    live.untilIdle = IDLE_GAP
+    live.untilIdle = live.day !== undefined && live.day.festivals.length > 0 ? FESTIVE_GAP : IDLE_GAP
+    if (live.day !== undefined && Math.random() < BORED) live.isRestless = true
   } else if (live.untilIdle > 0) live.untilIdle -= 1
   else if (isWatched) {
-    const fresh = IDLES.map((_, i) => i).filter(i => !live.lately.includes(i))
-    const which = fresh[Math.floor(Math.random() * fresh.length)] ?? 0
+    const which = pickPastime(live)
     live.idle = { which, t: 0 }
     live.lately = [which, ...live.lately].slice(0, REMEMBERS)
   }
@@ -392,6 +429,8 @@ export const tick = (live: Live, isWatched = true): void => {
   if (live.leftOn !== undefined) live.leftOn.age += 1
   // Nothing else gets going until he is up.
   if (live.swap !== undefined) return
+  if (seatOf(live.scene, 0) === -1) Object.assign(live, { load: 0, isHungry: Math.random() < PECKISH })
+  else live.load += 1
   // While he is at a message, what he was doing stands still.
   if (live.show === undefined) live.since += 1
   else live.mailed += 1
@@ -414,7 +453,7 @@ export const tick = (live: Live, isWatched = true): void => {
   const isLingering = live.wanted === 'done' && seatOf(live.scene, live.computer) !== -1
   live.lingered = isLingering ? live.lingered + 1 : 0
   moveOn(live)
-  if (live.due !== live.outfit && canChange(live)) live.swap = 0
+  if (live.day !== undefined && (live.dressedFor !== live.day.key || isBored(live)) && canChange(live)) live.swap = 0
 }
 
 /** One frame of finishing off: what is on his screen runs on to its end, and whatever he was passing the time with goes away. */
@@ -502,6 +541,9 @@ const leavesIn = ({ cut }: Mini): number => (cut === undefined ? JUMP : GIVES_OU
 
 /** One frame of moving about. With motion turned down, everyone is simply where they are going. */
 export const move = (live: Live, room: number, isStill: boolean): void => {
+  // His snack comes and goes a little at a time, and not at all before he has been at it for a while.
+  const isEating = live.day !== undefined && live.isHungry && live.load > HUNGRY && live.finishing === undefined
+  live.snack = isStill ? Number(isEating) : Math.max(0, Math.min(1, live.snack + (isEating ? 0.1 : -0.1)))
   if (live.swap === undefined) live.part += live.isTicked === true ? 0 : 1 / FRAMES_PER_TICK
   live.isTicked = false
   live.helpers.forEach(helper => {
@@ -512,14 +554,14 @@ export const move = (live: Live, room: number, isStill: boolean): void => {
     if (live.swap !== undefined || (live.finishing !== undefined && !isHeld(live))) change(live)
     delete live.swap
     delete live.cover
-    live.outfit = live.due
+    if (live.day !== undefined && live.dressedFor !== live.day.key) dress(live, true)
     live.aloft = fullAloft(live.scene)
   } else {
     if (live.swap !== undefined) {
       live.swap += 1
       if (live.swap === DUCK) {
         change(live)
-        live.outfit = live.due
+        dress(live)
       }
       if (live.swap >= DUCK + RISE) delete live.swap
     } else finish(live)
@@ -594,7 +636,8 @@ export const betweenOf = (live: Live): Between => {
     off: off / GOES_OFF,
     cap,
     cocoa,
-    outfit: live.outfit,
+    look: live.look,
+    snack: { by: live.snack, t: live.load - HUNGRY },
     leftOn: terminalOf(live),
     press: live.press,
     show,
@@ -603,9 +646,9 @@ export const betweenOf = (live: Live): Between => {
 }
 /** The same with motion turned down: held still, his hands are off the keys and nothing is on its way in or out. */
 export const stillOf = (live: Live): Between => {
-  const { cap, cocoa, leftOn, outfit, show } = betweenOf(live)
+  const { cap, cocoa, leftOn, look, show } = betweenOf(live)
 
-  return { beat: 0, isResting: true, show, cap, cocoa, outfit, press: { n: 0, p: 0, up: 1, sat: 1 }, leftOn: leftOn && { ...leftOn, t: 18, ...(leftOn.over !== undefined && { over: 5 }) } }
+  return { beat: 0, isResting: true, show, cap, cocoa, look, press: { n: 0, p: 0, up: 1, sat: 1 }, leftOn: leftOn && { ...leftOn, t: 18, ...(leftOn.over !== undefined && { over: 5 }) } }
 }
 
 /** How far down behind the message box he is himself. */

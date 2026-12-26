@@ -1,6 +1,6 @@
 import type { Shell } from '../types'
 import { during, him, isIn, mug } from './idles'
-import { BLUE, body, CLAY, clicked, ease, edge, eyes, GOLD, GRAY, HAND, hand, INK, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
+import { BLUE, body, CLAY, clicked, ease, edge, eyes, GOLD, GRAY, HAND, hand, INK, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times, worn } from './pixels'
 import type { Look, Part } from './pixels'
 import { glasses, hat } from './wardrobe'
 
@@ -121,7 +121,9 @@ export const goodnight = (t: number, cap: number, cocoa: number, leaving: number
   him({ squash, right: sip - has, look: isShut ? 'shut' : isAwake ? 'open' : 'none', ey: cap < 1 ? -2 * (1 - ease(cap, 0, 1)) : 0 })
   const y = 28 + Math.round(squash)
   // Heavy eyes: only the lower half of them.
-  if (!isShut && !isAwake && clicked.him?.(16, y + 4, 14) !== true) [16, 30].forEach(x => (paint.isBlinking ? r(x - 1, y + 6, 4, 1, INK) : r(x, y + 6, 2, 2, INK)))
+  const isGreeting = !isShut && !isAwake && clicked.him?.(16, y + 4, 14) === true
+  if (!isShut && !isAwake && !isGreeting) worn.face?.(16, y + 4, 14)
+  if (!isShut && !isAwake && !isGreeting) [16, 30].forEach(x => (paint.isBlinking ? r(x - 1, y + 6, 4, 1, INK) : r(x, y + 6, 2, 2, INK)))
   nightcap(y, cap)
   if (has <= 0) return
   const [a, b] = [38 - sip * 14, 48 - has * 13 - sip + nod]

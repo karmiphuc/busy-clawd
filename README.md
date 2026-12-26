@@ -10,16 +10,42 @@ A small Clawd who stands on the message box in the Claude desktop app and acts o
 
 ## Wardrobe
 
-This is a fork of [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd), who made him and all his animations. It adds clothes.
+This is a fork of [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd), who made him and all his animations at work. It adds clothes, snacks and a calendar.
 
-![Clawd in a suit, in striped pyjamas and as he came, and five minis in different hats and glasses](docs/wardrobe.png)
+![Clawd celebrates Christmas, New Year, Tet, Chinese New Year and more](docs/festivals.gif)
 
-- **Suit:** Monday to Friday, 9:00 to 18:00.
-- **Pyjamas:** every night, 22:00 to 7:00.
-- **The rest of the time** he is as he came.
-- **The minis** each get one of seven hats in one of eight colours, and about half of them wear glasses.
+![Two dozen of his outfits, and minis in festive hats](docs/wardrobe.png)
 
-He goes by your computer's clock, and only changes out of sight behind the message box. The hours are at the top of `hooks/wardrobe.ts`.
+- **Working hours** (Monday to Friday, 9:00 to 18:00): a suit, now and then with a monocle, a moustache or a bowler hat.
+- **Late** (22:00 to 7:00): pyjamas.
+- **The rest of the time:** whatever he fancies, from a Hawaiian shirt to a duck on his head.
+- **When the work goes on and on** he gets hungry: ice cream, satay, banh mi or durian in his free hand, or bubble gum when he needs both. The minis nibble too.
+- **On a festival** he dresses up, his minis get hats for it, and between jobs he decorates a tree, flies a kite, watches a lion dance…
+
+It is partly luck, so he is rarely the same twice. He goes by your computer's clock, looks nothing up online, and only changes out of sight behind the message box.
+
+<details>
+<summary><b>His calendar</b></summary>
+
+| When | What |
+|---|---|
+| 1 to 7 January | New Year, with the year on his glasses. Four minis spell it |
+| January or February | Thaipusam, the Kitchen Gods, Tet, Chinese New Year up to the Lantern Festival |
+| 14 February, 8 and 14 March | Valentine's Day, Women's Day, Pi Day |
+| Spring | Hari Raya Puasa, April Fools' Day, Good Friday, Easter, Qingming, the Hung Kings |
+| 30 April, 1 May | Reunification Day, Labour Day |
+| May and June | Vesak, Hari Raya Haji, Children's Day, Awal Muharram, the Agong's birthday, Dragon Boat |
+| July and August | 27 July, Cat Day, Singapore's National Day, Qixi, Maulidur Rasul, Vu Lan, Merdeka |
+| September | Vietnam's National Day, Teachers' Day (10 September, and 20 November), Programmers' Day, Mid-Autumn, Malaysia Day, Pirate Day |
+| October | China's National Day, Vietnamese Women's Day, Deepavali, Halloween |
+| 24 November | Vietnam's Culture Day |
+| December | the winter solstice, Christmas from the first to the 27th, New Year's Eve |
+
+These are the public holidays of Vietnam, Singapore, Malaysia (the federal ones) and China, and some that are only for fun. The dates that move are the official ones for 2027. From 2028 to 2031 they are worked out, and the Muslim and Hindu ones may be a day off. After that only the fixed ones are left, until someone adds to the list in `hooks/festivals.ts`. Good Friday, Qingming and 27 July are quiet days, without jokes.
+
+</details>
+
+His hours are at the top of `hooks/wardrobe.ts`.
 
 ## Install
 
@@ -164,7 +190,11 @@ claude plugin test .
 | `hooks/mail.ts` | the planes, calls and letters |
 | `hooks/post.ts` | when a message is played, and what cuts it short |
 | `hooks/idles.ts` | the 24 idles |
-| `hooks/wardrobe.ts` | the suit, the pyjamas and their hours, the hats and the glasses |
+| `hooks/wardrobe.ts` | his hours, his clothes, hats and glasses, and those of the minis |
+| `hooks/festivals.ts` | the calendar |
+| `hooks/parties.ts` | what he does on festivals, and a few more ways to pass the time |
+| `hooks/snacks.ts` | what he eats at his desk |
+| `hooks/art.ts` | small pictures, spelled out in letters |
 | `hooks/pixels.ts` | colours, sizes and drawing |
 | `hooks/clicks.ts` | how he and the minis answer a click |
 | `hooks/clawd.tsx` | draws each frame and hears clicks |

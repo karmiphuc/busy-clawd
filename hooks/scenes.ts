@@ -1,13 +1,15 @@
 import type { Act, Cut, ScreenAct } from '../types'
 import { callDrops, compacting, gaveOut, goesOff, goodnight, leftOn, nightcap, NOTICED, ROUND, signal, signalRest, TRY, trying } from './cases'
 import type { LeftOn, Press } from './cases'
-import { IDLES, isIn } from './idles'
+import { isIn } from './idles'
+import { chew, munch } from './snacks'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Plane, Reading, Show, Staged } from './mail'
-import { BLUE, body, CLAY, clicked, ease, eyes, GOLD, GRAY, GREEN, hand, HAND, HEIGHT, HELPER_WIDTH, INK, keys, LEFT, legs, LINE, MINT, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
+import { BLUE, body, CLAY, clicked, ease, eyes, GOLD, GRAY, GREEN, hand, HAND, HEIGHT, HELPER_WIDTH, INK, keys, LEFT, legs, LINE, MINT, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within, worn } from './pixels'
 import type { Look, Part } from './pixels'
-import { glasses, hat, hatOf, wear } from './wardrobe'
-import type { Outfit } from './wardrobe'
+import { PASTIMES } from './parties'
+import { glasses, hat, hatOf, nibble, wear } from './wardrobe'
+import type { Look as Dress } from './wardrobe'
 
 export { COMPUTERS, HEIGHT, HELPER_WIDTH, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './pixels'
 export type { Part } from './pixels'
@@ -339,8 +341,9 @@ const thought = (x: number, y: number, t: number, size: number): void => {
     r(left, top + 11 - tall, across, tall - 2, PALE)
     r(left + 2, top + 10 - tall, across - 4, tall, PALE)
   }
-  if (size > 0.3) r(x + 24, top + 12, 3, 3, PALE)
-  if (size > 0) r(x + 22, top + 16, 2, 2, PALE)
+  // With a hat on, it comes straight out of that.
+  if (size > 0.3 && worn.hasHat !== true) r(x + 24, top + 12, 3, 3, PALE)
+  if (size > 0 && worn.hasHat !== true) r(x + 22, top + 16, 2, 2, PALE)
   if (size >= 1) times(pick([1, 2, 3, 2], Math.floor(t / 8)), i => r(x + 11 + i * 5, top + 4, 3, 3, INK))
 }
 
@@ -520,7 +523,7 @@ const littleScreen = (x: number, y: number, kind: number, t: number): void => {
   })
 }
 /** One helper, half his size and in a hat of its own, right up against a little laptop. */
-const helperAt = (left: number, helper: Helper): void => {
+const helperAt = (left: number, helper: Helper, crew = 0): void => {
   const { id, age, cut, drop: down = 0, stride = 0, isBlinking, reads } = helper
   const leaving = cut === undefined && reads === undefined ? helper.leaving : undefined
   const { ey, isNodding } = reads === undefined ? { ey: 0, isNodding: false } : attends(reads)
@@ -555,7 +558,8 @@ const helperAt = (left: number, helper: Helper): void => {
   r(12, top + (isDone || holds ? 2 : 4), 2, 2, CLAY)
   r(1, top, 12, 46 - top, CLAY)
   if (!isDone) r(13, isDown ? 43 : holds ? holdsAt(reads) : 41, 2, 2, HAND)
-  hat(id, 7, top)
+  hat(id, 7, top, helper.place, crew)
+  if (!isDone && reads === undefined) nibble(id, age, top)
   if (clicked.mini?.(id) === true) return
   glasses(id, 4, 11, top)
   ;[4, 11].forEach(q => {
@@ -596,7 +600,9 @@ export type Between = {
   show?: Show | undefined
   planes?: readonly Plane[]
   /** What he has on, if anything. */
-  outfit?: Outfit | undefined
+  look?: Dress | undefined
+  /** What he keeps going with while he works: how much of it is there, from 0 to 1, and for how long he has had it. */
+  snack?: { by: number; t: number } | undefined
 }
 
 /**
@@ -607,11 +613,11 @@ export type Between = {
 export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, crew: Crew = ALONE, down = 0, idle?: Idle, isBlinking = false, between: Between = {}): Part[] => {
   paint.isBlinking = isBlinking
   paint.parts = []
-  wear(between.outfit)
+  wear(between.look, scene === 'spent' ? (between.cap ?? 1) : scene === 'sleep' ? (between.cap ?? 0) : 0)
   const { helpers, room } = crew
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [] } = between
   const his = room * HELPER_WIDTH
-  helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper))
+  helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, Math.min(room, helpers.length)))
   paint.origin = his + LEFT
   paint.drop = down
   /** A screen he is only looking at: at rest, with a cursor waiting. */
@@ -633,6 +639,9 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   }
 
   const hisBeat = show?.keys ?? between.beat
+  const { look, snack } = between
+  const isMunching = look !== undefined && snack !== undefined && snack.by > 0 && show === undefined && (isScreenAct(scene) || scene === 'think')
+  if (isMunching && !munch.isAt(computer)) worn.mouth = (x, y) => chew(x, y, snack.t, snack.by)
   const staged = show && stage(show, computer, computer === HOPPER && isFromRight(hisBeat ?? 0))
   /** While he is at a message he has eyes and hands for nothing else. */
   const attending = ({ ex, ey, isAside: aside, look, lift, low }: Staged): Partial<Pose> => ({ ex, ey, aside, look, lift, low, hands: show?.keys === undefined ? 'still' : 'type' })
@@ -707,7 +716,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   else if (scene === 'compact') compacting(between.press ?? { n: Math.floor(t / ROUND), p: t % ROUND, up: 1, sat: 1 }, batchLine, isCalled)
   else {
     // Standing about, or passing the time with one of his idles.
-    const passing = idle === undefined ? undefined : IDLES[idle.which]
+    const passing = idle === undefined ? undefined : PASTIMES[idle.which]
     // He looks across at a helper whose work comes to nothing, and at the command he left running once it is over.
     const { over, how } = between.leftOn ?? {}
     const isGlad = over !== undefined && over > 5 && how === 'completed'
@@ -718,6 +727,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
       paint.into = 1
     }
   }
+  if (isMunching && munch.isAt(computer)) munch.draw(computer, look.snack, snack.t, snack.by)
   if (between.leftOn !== undefined) leftOn(between.leftOn)
   staged?.front?.()
   if (planes.length > 0) {

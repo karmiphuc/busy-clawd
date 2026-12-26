@@ -1,6 +1,6 @@
 import type { ClientPointerEvent } from 'claude-code'
 
-import { IDLES } from './idles'
+import { PASTIMES } from './parties'
 import { FRAMES_PER_TICK, hasMoment, timeOf, wake } from './motion'
 import type { Live } from './motion'
 import { CLAY, clicked, eyes, HAND, HEIGHT, INK, LINE, paint, put, worn } from './pixels'
@@ -85,7 +85,7 @@ const restInIdle = ({ which }: Idle, now: number): number => {
   let from = now
   while (pose(from).eyes === undefined || pose(from + LONGEST_WAIT / FRAMES_PER_TICK).eyes === undefined) {
     from += 1
-    if (from >= (IDLES[which]?.lasts ?? 0)) return Number.POSITIVE_INFINITY
+    if (from >= (PASTIMES[which]?.lasts ?? 0)) return Number.POSITIVE_INFINITY
   }
   const standing = JSON.stringify(poseAt())
 

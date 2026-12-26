@@ -1,7 +1,7 @@
 {
   "name": "busy-clawd",
-  "version": "1.4.0",
-  "description": "A small Clawd on the message box who acts out what Claude is doing, dressed for the time of day. Changes nothing else about how Claude Code looks.",
+  "version": "1.5.0",
+  "description": "A small Clawd on the message box who acts out what Claude is doing, dressed for the time of day and the season. Changes nothing else about how Claude Code looks.",
   "author": { "name": "samyin999", "url": "https://github.com/samyin999" },
   "homepage": "https://github.com/karmiphuc/busy-clawd",
   "repository": "https://github.com/karmiphuc/busy-clawd",

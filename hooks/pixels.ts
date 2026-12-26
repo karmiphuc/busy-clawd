@@ -50,8 +50,11 @@ export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: b
   shrug: 0,
   turned: 0,
 }
-/** Set by `wardrobe.ts` before a frame in which he has something on: each lays it over that piece of him, once it is drawn. */
-export const worn: { body?: (x: number, y: number, h: number) => void; arm?: (x: number, y: number, isRight: boolean) => void; leg?: (x: number, y: number, h: number) => void } = {}
+/**
+ * Set by `wardrobe.ts` before a frame in which he has something on: each lays it over that piece of him, once it is drawn. `face` goes
+ * under his eyes, and `mouth` is for what he chews. `hasHat` says whether there is something on his head.
+ */
+export const worn: { body?: (x: number, y: number, h: number) => void; arm?: (x: number, y: number, isRight: boolean) => void; leg?: (x: number, y: number, h: number) => void; face?: (left: number, y: number, gap: number) => void; mouth?: (x: number, y: number) => void; hasHat?: boolean } = {}
 /**
  * Set by `clicks.ts` before a frame in which someone answers a click: each draws a face its own way, his or a helper's, and
  * answers whether it did.
@@ -130,11 +133,14 @@ export const leg = (x: number, y: number, h = 5): void => {
 export const legs = (x: number, y: number): void => [2, 6, 16, 20].forEach(q => leg(x + q, y - 1))
 export const hand = (x: number, y: number): void => r(x, y - paint.shrug, 4, 4, HAND)
 export const keys = (x: number, y: number, n: number, gap: number): void => times(n, i => r(x + i * gap, y, gap > 3 ? 2 : 1, 1, GRAY))
-export const eyes = (left: number, y: number, look: Look, gap = 12): void =>
-  (clicked.him?.(left, y, gap) === true ? [] : [left, left + gap]).forEach(x => {
+export const eyes = (left: number, y: number, look: Look, gap = 12): void => {
+  if (clicked.him?.(left, y, gap) === true) return
+  worn.face?.(Math.round(left), Math.round(y), gap)
+  ;[left, left + gap].forEach(x => {
     if (look === 'open' && !paint.isBlinking) return r(x, y, 2, 4, INK)
     if (look !== 'happy') return r(x - 1, y + 2, 4, 1, INK)
     r(x - 2, y + 2, 2, 2, INK)
     r(x, y, 2, 2, INK)
     r(x + 2, y + 2, 2, 2, INK)
   })
+}

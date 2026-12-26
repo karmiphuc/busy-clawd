@@ -2,12 +2,12 @@ import type { ClientModule } from 'claude-code'
 
 import type { Doing } from '../types'
 import { greet, isGreeting, press, step, typing } from './clicks'
-import { begin, betweenOf, dropOf, FRAME_MS, FRAMES_PER_TICK, hear, idleOf, isMoving, move, stillOf, tick, timekeeper, timeOf } from './motion'
+import { begin, betweenOf, dress, dropOf, FRAME_MS, FRAMES_PER_TICK, hear, idleOf, isMoving, move, stillOf, tick, timekeeper, timeOf } from './motion'
 import type { Live } from './motion'
 import { deliver } from './post'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
-import { outfitAt } from './wardrobe'
+import { dayAt } from './wardrobe'
 
 type Props = Doing & { room: number }
 
@@ -33,7 +33,9 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, ...doing }, surface) => {
   if (mine === undefined) {
     const fresh = { live: begin(doing), room }
     const { live } = fresh
-    live.outfit = live.due = outfitAt(new Date())
+    live.day = dayAt(new Date())
+    dress(live)
+    let ticks = 0
     mine = fresh
     lives.set(surface, fresh)
     let drawn = ''
@@ -44,7 +46,8 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, ...doing }, surface) => {
       frames = (frames + 1) % FRAMES_PER_TICK
       const isStill = surface.isMotionReduced
       // He only passes the time while there is someone to see it, and motion is welcome.
-      if (frames === 0) live.due = outfitAt(new Date())
+      // He looks at the clock every ten seconds.
+      if (frames === 0 && ++ticks % 100 === 0) live.day = dayAt(new Date())
       if (frames === 0) tick(live, surface.isWindowFocused && !isStill)
       deliver(live, fresh.room, isStill)
       move(live, fresh.room, isStill)

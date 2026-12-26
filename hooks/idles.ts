@@ -1,17 +1,19 @@
 import { BLUE, body, ease, edge, eyes, GOLD, GRAY, GREEN, hand, HAND, INK, leg, legs, LINE, paint, PALE, PAPER, pick, r, RED, stub, times } from './pixels'
 import type { Look } from './pixels'
+import type { Festival } from './festivals'
 
 /**
  * Small ways to pass the time. Each is a few quiet seconds, close to him and no taller than his thoughts, and starts and
- * ends with him just standing there. When something comes up, `paint.into` falls from 1 to 0 and he puts it away.
+ * ends with him just standing there. When something comes up, `paint.into` falls from 1 to 0 and he puts it away. `when` is
+ * for the days it belongs to, and `not` for what it doesn't go with: a hat, or something on his face.
  */
-export type Pastime = { name: string; lasts: number; draw: (t: number) => void }
+export type Pastime = { name: string; lasts: number; draw: (t: number) => void; when?: readonly Festival[]; not?: 'hat' | 'face'; isNew?: true }
 
 const PINK = '#ee8fb4'
 
 /** Up over the first moments of a pastime, back down over its last. */
 export const during = (t: number, from: number, to: number, soft = 4): number => ease(t, from, from + soft) - ease(t, to - soft, to)
-const wave = (t: number, period: number): number => Math.sin((t / period) * Math.PI * 2)
+export const wave = (t: number, period: number): number => Math.sin((t / period) * Math.PI * 2)
 export const isIn = (t: number, from: number, to: number): boolean => t >= from && t < to
 
 type Pose = {
@@ -41,7 +43,7 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
   if (look !== 'none') eyes(16 + at + ex * into, 32 + give + ey * into, into < 0.5 ? 'open' : look, 14)
 }
 /** Something he has with him, which goes down behind the message box as he puts it away, or off over the top. */
-const thing = (draw: () => void, away = 24): void => {
+export const thing = (draw: () => void, away = 24): void => {
   const { drop } = paint
   paint.drop += away * (1 - paint.into)
   draw()
@@ -73,6 +75,7 @@ export const IDLES: readonly Pastime[] = [
   { name: 'Looks at the message box', lasts: 30, draw: t => him({ ey: 3 * during(t, 2, 26), look: isIn(t, 13, 15) ? 'shut' : 'open' }) },
   {
     name: 'Yawns',
+    not: 'face',
     lasts: 34,
     draw: t => {
       const open = during(t, 4, 26, 7)
@@ -144,6 +147,7 @@ export const IDLES: readonly Pastime[] = [
   },
   {
     name: 'Meets a butterfly',
+    not: 'hat',
     lasts: 100,
     draw: t => {
       const come = ease(t, 0, 34)
@@ -245,6 +249,7 @@ export const IDLES: readonly Pastime[] = [
   },
   {
     name: 'Listens to music',
+    not: 'hat',
     lasts: 84,
     draw: t => {
       const on = during(t, 0, 83, 8) * paint.into
@@ -265,6 +270,7 @@ export const IDLES: readonly Pastime[] = [
   },
   {
     name: 'Catches a leaf on his head',
+    not: 'hat',
     lasts: 84,
     draw: t => {
       const fall = Math.min(1, t / 36)
@@ -297,6 +303,7 @@ export const IDLES: readonly Pastime[] = [
   },
   {
     name: 'Turns round',
+    not: 'face',
     lasts: 60,
     draw: t => {
       // His eyes slide round one side, out of sight, and back from the other.
@@ -312,6 +319,7 @@ export const IDLES: readonly Pastime[] = [
   },
   {
     name: 'Blows a bubble',
+    not: 'face',
     lasts: 60,
     draw: t => {
       const size = Math.round((1 + 8 * ease(t, 8, 40)) * paint.into)
