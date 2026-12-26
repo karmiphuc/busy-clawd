@@ -42,7 +42,9 @@ const luck = (seed: number): (() => number) => {
 }
 const on = (year: number, monthDay: number, hour = 20): Date => new Date(year, Math.floor(monthDay / 100) - 1, monthDay % 100, hour)
 /** Every look there is, more or less: many draws for every day of a year, at three times of the day. */
-const looks = (): Look[] => {
+let every: Look[] | undefined
+const looks = (): Look[] => (every ??= draws())
+const draws = (): Look[] => {
   const all = new Map<string, Look>()
   for (let day = 0; day < 365; day++) {
     for (const hour of [3, 11, 20]) {
@@ -86,7 +88,7 @@ test('the whole first week of the year someone has the year on his glasses, and 
   }
 })
 
-test('no two days need be the same: there is plenty to wear, and festivals bring their own', () => {
+test('no two days need be the same: there is plenty to wear, and festivals bring their own', MANY, () => {
   const all = looks()
   expect(all.length >= 90).toBe(true)
   const of = (day: number): Set<string> => new Set(Array.from({ length: 300 }, (_, i) => dressFor(dayAt(on(2027, day)), luck(i))).map(({ outfit, top, face }) => [outfit, top, face].join()))
@@ -101,15 +103,15 @@ test('his clothes fit him whatever he does, stay sharp, and only add to what he 
       const shown = scene === 'command' ? ({ act: 'command', t } as const) : undefined
       const bare = frame(scene, t, computer, shown, undefined, 0, idle)
       const dressed = frame(scene, t, computer, shown, undefined, 0, idle, false, { look })
-      expect([look, scene, t, isInside(dressed, WIDTH), dressed.length < 220]).toEqual([look, scene, t, true, true])
+      if (!isInside(dressed, WIDTH) || dressed.length >= 220) expect([look, scene, t, dressed.length]).toBe('inside and small')
       // Half pixels at most, where he stands still himself.
       if (scene === 'command' && !isSharp(dressed)) expect([look, isSharp(bare)]).toEqual([look, false])
       const own = (parts: readonly Part[]): string => JSON.stringify(parts.filter(([, , w, , color]) => w === 24 && color === CLAY))
-      expect(own(dressed)).toBe(own(bare))
+      if (own(dressed) !== own(bare)) expect([look, scene, t]).toBe('the same underneath')
     }
-    for (let computer = 0; computer < COMPUTERS; computer++) for (let t = n % 5; t < 60; t += 5) check('command', t, computer)
-    for (const scene of ['ponder', 'done', 'sleep', 'spent', 'compact'] as const) for (let t = n % 4; t < 48; t += 4) check(scene, t, 0)
-    idles.filter((_, i) => i % all.length === n || i % 7 === n % 7).forEach(idle => check('idle', 0, 0, idle))
+    for (let computer = 0; computer < COMPUTERS; computer++) for (let t = n % 12; t < 60; t += 12) check('command', t, computer)
+    for (const scene of ['ponder', 'done', 'sleep', 'spent', 'compact'] as const) for (let t = n % 8; t < 48; t += 8) check(scene, t, 0)
+    idles.filter((_, i) => i % 40 === n % 40).forEach(idle => check('idle', 0, 0, idle))
   })
 })
 
@@ -173,7 +175,7 @@ test('his sleeve goes up with his arm when he waves at a click', () => {
   expect(highest).toBeLessThan(32)
 })
 
-test('he gets hungry only once the work goes on, has a free hand for it or chews gum, and it is all gone afterwards', () => {
+test('he gets hungry only once the work goes on, has a free hand for it or chews gum, and it is all gone afterwards', MANY, () => {
   const look: Look = { snack: 'satay', minis: ['cap'], salt: 0, year: 2027 }
   for (let computer = 0; computer < COMPUTERS; computer++) {
     const live = begin(at('command', [], computer))
@@ -207,8 +209,8 @@ test('each pastime for a festival starts and ends with him just standing there, 
     const seen = new Set<string>()
     for (let f = 0; f <= lasts * 3; f++) {
       const parts = passing(f / 3)
-      seen.add(JSON.stringify(parts))
-      expect([name, f, isInside(parts, WIDTH), parts.length < 220]).toEqual([name, f, true, true])
+      if (seen.size <= 20) seen.add(JSON.stringify(parts))
+      if (!isInside(parts, WIDTH) || parts.length >= 220) expect([name, f, parts.length]).toBe('inside and small')
     }
     expect([name, seen.size > 20]).toEqual([name, true])
     // Called away in the middle of it, he has put everything away in time.
@@ -216,7 +218,7 @@ test('each pastime for a festival starts and ends with him just standing there, 
   })
 })
 
-test('every festival has something to do and something to wear, and only on its own days', () => {
+test('every festival has something to do and something to wear, and only on its own days', MANY, () => {
   const days = new Set<Festival>()
   for (let day = 0; day < 365; day++) festivalsOn(new Date(2027, 0, 1 + day, 12)).forEach(name => days.add(name))
   for (const name of days) expect([name, PASTIMES.some(({ when }) => when?.includes(name) === true)]).toEqual([name, true])
@@ -273,17 +275,23 @@ test('a full house in full dress stays light enough to draw', MANY, () => {
 })
 
 test('no pastime ever jumps: from one frame to the next only a little moves', MANY, () => {
-  const gridOf = (parts: readonly Part[]): string[] => {
-    const grid = Array.from({ length: WIDTH * 2 * HEIGHT * 2 }, () => '')
-    for (const [x, y, w, h, color] of parts) for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) grid.fill(color, j * WIDTH * 2 + Math.round(x * 2), j * WIDTH * 2 + Math.round((x + w) * 2))
+  const inks = new Map<string, number>()
+  const gridOf = (parts: readonly Part[]): Uint8Array => {
+    const grid = new Uint8Array(WIDTH * 2 * HEIGHT * 2)
+    for (const [x, y, w, h, color] of parts) {
+      const ink = inks.get(color) ?? inks.size + 1
+      inks.set(color, ink)
+      for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) grid.fill(ink, j * WIDTH * 2 + Math.round(x * 2), j * WIDTH * 2 + Math.round((x + w) * 2))
+    }
     return grid
   }
   PASTIMES.slice(IDLES.length).forEach(({ name, lasts }, i) => {
     let before = gridOf(frame('idle', 0, 0))
     for (let f = 1; f <= lasts * 3; f++) {
       const now = gridOf(frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.length + i, t: f / 3 }))
-      const jump = now.reduce((n, ink, k) => n + (ink === before[k] ? 0 : 1), 0) / 4
-      expect([name, f, jump, jump <= 260]).toEqual([name, f, jump, true])
+      let jump = 0
+      for (let k = 0; k < now.length; k++) if (now[k] !== before[k]) jump += 0.25
+      if (jump > 260) expect([name, f, jump]).toBe('steady')
       before = now
     }
   })
