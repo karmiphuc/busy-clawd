@@ -2,8 +2,9 @@ import { art, digit, small } from './art'
 import type { Festival } from './festivals'
 import { during, him, IDLES, isIn, thing, wave } from './idles'
 import type { Pastime } from './idles'
+import { BAG, KOPI, PARCEL, PHONE, SCOOTERS, TRAFFIC_LIGHT } from './riders'
 import { POSTS } from './signs'
-import { ease, hand, paint, pick, put, times } from './pixels'
+import { ease, hand, paint, pick, put, times, within } from './pixels'
 
 /**
  * More ways to pass the time: a few for any day, and those that belong to a festival. Whatever comes to see him stands to his
@@ -248,8 +249,58 @@ const passes = (name: string, when: Days, picture: readonly string[], lasts: num
   },
 })
 
+/** A small one of his own kind on a scooter, seen from the side, with a helmet on. */
+const rides = (x: number, y: number, isUp: boolean): void => {
+  put(x + 12, y - 2, 12, 10, '#d97758')
+  put(x + 11, y - 5, 14, 4, '#1fa35a')
+  put(x + 13, y - 6, 10, 1, '#1fa35a')
+  put(x + 17, y - 6, 2, 5, '#f4f1eb')
+  put(x + 14, y + 1, 1, 2, '#1f1e1e')
+  put(x + 20, y + 1, 1, 2, '#1f1e1e')
+  art(x, y, SCOOTERS[isUp ? 1 : 0])
+  put(x + 10, y + 4, 4, 2, '#bf5f3f')
+}
+/** One of them pulls up, hands him something, and is off again behind his back. */
+const delivers = (name: string, what: readonly string[]): Pastime => ({
+  name,
+  lasts: 140,
+  draw: t => {
+    const x = half(86 - 39 * ease(t, 1, 34) - 97 * ease(t, 88, 139))
+    const isRiding = t < 33 || t > 89
+    thing(() => within(-12, 0, 84, 48, () => {
+      if (x > -47 && x < 84) rides(x, 28, isRiding && Math.floor(t / 3) % 2 === 1)
+    }), 50)
+    const given = ease(t, 42, 54)
+    const kept = 1 - ease(t, 96, 106)
+    const isGlad = isIn(t, 54, 84)
+    him({ ex: isIn(t, 6, 50) ? 3 : isIn(t, 100, 118) ? -3 : 0, look: isGlad ? 'happy' : 'open', right: 5 * during(t, 40, 104, 6), left: isIn(t, 86, 128) ? 5 * during(t, 86, 128, 5) + wave(t, 6) : 0 })
+    if (t > 42 && kept > 0) thing(() => {
+      const wide = what[0]?.length ?? 0
+      const [from, to] = [54, 38]
+      const at = half(from + (to - from) * given)
+      const y = half(32 - what.length - 7 * Math.sin(given * Math.PI) + 26 * (1 - kept))
+      art(at, y, what)
+      if (given === 1) hand(at + wide / 2 - 2, y + what.length - 1)
+    }, 30)
+  },
+})
+
 const PARTIES: readonly Pastime[] = [
   // ---- Any day ----
+  delivers('Gets a parcel', PARCEL),
+  delivers('Gets his dinner', BAG),
+  has('Checks for the next order', [], PHONE, 'happy'),
+  has('Drinks a takeaway kopi', [], KOPI),
+  visits('Waits for the light to change', [], TRAFFIC_LIGHT, {
+    x: 58,
+    lasts: 104,
+    pose: t => (isIn(t, 62, 88) ? { look: 'happy', left: 5 * during(t, 62, 88), right: 5 * during(t, 62, 88) } : { ex: isIn(t, 4, 98) ? 3 : 0, look: 'open', feet: [0, 0, 0, isIn(t, 16, 60) && Math.floor(t / 3) % 2 === 1 ? 2 : 0] }),
+    then: (x, y, t) => {
+      if (t < 60) return
+      ;[[2, 2, 3], [1, 3, 5], [1, 4, 5], [2, 5, 3]].forEach(([dx = 0, dy = 0, w = 0]) => put(x + dx, y + dy, w, 1, '#6b2b31'))
+      ;[[2, 11, 3], [1, 12, 5], [2, 13, 3]].forEach(([dx = 0, dy = 0, w = 0]) => put(x + dx, y + dy, w, 1, '#62d27a'))
+    },
+  }),
   has('Has an ice cream', [], ['..ppp', '.pppp', '.wwww', '..nn.', '..nn.', '...n.'], 'happy'),
   has('Drinks a bubble tea', [], ['...p.', '...p.', 'wwwww', 'nnnnn', 'nnnnn', 'knknk', '.kkk.']),
   {

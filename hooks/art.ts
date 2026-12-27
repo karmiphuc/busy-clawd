@@ -4,7 +4,7 @@ import { put, stamp } from './pixels'
 
 export const INKS: Readonly<Record<string, string>> = {
   r: '#cc3a44', R: '#9c2833', o: '#ee8a3c', O: '#c9682a', y: '#f2bd4c', Y: '#d99a2b', g: '#2f8561', G: '#1f5c43', l: '#8fd0b2', b: '#6aabf2', B: '#34508c', p: '#ee8fb4', P: '#c25f8b',
-  v: '#a89af0', V: '#6d58b8', w: '#f4f1eb', W: '#cfd8d3', s: '#9aa8a1', k: '#3d3b39', n: '#a8713f', N: '#74492a', t: '#ead2a0', c: '#d97758', i: '#cfe3f0', a: '#7f958b',
+  v: '#a89af0', V: '#6d58b8', w: '#f4f1eb', W: '#cfd8d3', s: '#9aa8a1', k: '#3d3b39', n: '#a8713f', N: '#74492a', t: '#ead2a0', c: '#d97758', i: '#cfe3f0', a: '#7f958b', j: '#1fa35a', J: '#157a43', L: '#c3dc35',
 }
 const outline = (x: number, y: number, rows: readonly string[]): void =>
   rows.forEach((row, j) => {

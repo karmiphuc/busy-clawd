@@ -70,9 +70,12 @@ const nose = (...rows: readonly string[]): Small => {
 
   return (eye, y) => draw(eye + 4 - (rows[0]?.length ?? 0) / 2, y + 1)
 }
+/** As much of a box on its back as there is room for beside it. */
+const BOX = picture('kkkkkk', 'kJJJJJ', 'kkkkkk', 'kjjjjj', 'kLLLLL', 'kLLLLL', 'kjjjjj', 'kkkkkk')
 const SMALL_ACCESSORIES: Readonly<Record<string, SmallThing>> = {
   wings: { body: wings('ww...', 'wwww.', 'wwwww', '.wwww', '.wwww', '..www') },
   bat: { body: wings('v.....', 'vv..vv', 'vvvvvv', 'vvvvvv', 'vvvvvv', 'v.vv.v', '..v..v') },
+  box: { body: (x, top) => onMini(x, top + 0.5, () => BOX(-6, 0)) },
   redNose: { face: nose('rr', 'rr') },
 }
 

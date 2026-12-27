@@ -404,10 +404,10 @@ test('from behind nothing shows of the front of his clothes, his accessories and
       const [left = 0] = bodyOf(parts) ?? []
       const { worn } = wornIn(parts, passing('Turns round', t, {}))
       // A band goes all the way round him, and so do wings and a bird: whatever else there was is on his front.
-      const goesRound = ['surgical', 'pencil', 'scarf', 'bandana', 'bell', 'bird', 'wings', 'bat'].includes(name)
+      const goesRound = ['surgical', 'pencil', 'scarf', 'bandana', 'bell', 'bird', 'wings', 'bat', 'box'].includes(name)
       const [many, few] = [piecesOf(outfit).length, worn.length]
-      if (goesRound ? few === 0 || (!['pencil', 'bird', 'wings', 'bat'].includes(name) && few >= many) : few > 0) wrong.push([name, t, few, many])
-      if (goesRound && !['pencil', 'scarf', 'bird', 'wings', 'bat'].includes(name) && (leftOf(worn) < left || rightOf(worn) > left + 24)) wrong.push([name, t, 'beside him'])
+      if (goesRound ? few === 0 || (!['pencil', 'bird', 'wings', 'bat', 'box'].includes(name) && few >= many) : few > 0) wrong.push([name, t, few, many])
+      if (goesRound && !['pencil', 'scarf', 'bird', 'wings', 'bat', 'box'].includes(name) && (leftOf(worn) < left || rightOf(worn) > left + 24)) wrong.push([name, t, 'beside him'])
     }
   }
   expect(wrong).toEqual([])

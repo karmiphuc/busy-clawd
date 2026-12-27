@@ -1651,6 +1651,12 @@ const pair = (across: number, up: number, ...rows: readonly string[]): ((x: numb
   }
 }
 const WINGS = pair(9, 1, '.www.....', 'wwwww....', 'wwwwwww..', '.wwwwwwww', '.wwwwwwww', '...wwwwww', '....wwwww')
+/** What shows of a big square box on his back, past one shoulder, and the straps it hangs from. */
+const BOX_SIDE = picture('kkkkkkkk', 'kJJJJJJJ', 'kJJJJJJJ', 'kkkkkkkk', 'kjjjjjjj', 'kjjjjjjj', 'kLLLLLLL', 'kLLLLLLL', 'kjjjjjjj', 'kjjjjjjj', 'kkkkkkkk')
+const BOX = (x: number, y: number): void => {
+  BOX_SIDE(x - 8, y + 1)
+  onFront(x, at => [3, 20].forEach(across => r(at + across, y + 10, 1, 14, ink('k'))))
+}
 const BAT_WINGS = pair(9, 1, 'v........', 'vv.....vv', 'vvvv.vvvv', 'vvvvvvvvv', '.vvvvvvvv', '.vv.vv.vv', '.v...v..v')
 
 export const ACCESSORIES: Record<string, Accessory> = {
@@ -1857,6 +1863,7 @@ export const ACCESSORIES: Record<string, Accessory> = {
     view: [2, 24, Infinity],
     over: (x, _, floor) => BIRD(x - 5, floor - 6),
   },
+  box: { name: 'Delivery box', icon: small(['.kkkkkkkk.', 'kJJJJJJJJk', 'kjjjjjjjjk', 'kLLLLLLLLk', 'kjjjjjjjjk', 'kjjjjjjjjk', '.kkkkkkkk.']), body: BOX },
   wings: { name: 'Angel wings', icon: small(['w........w', 'www....www', 'wwww..wwww', '.www..www.', '..ww..ww..']), body: WINGS },
   bat: { name: 'Bat wings', icon: small(['v........v', 'vvv.vv.vvv', 'vvvvvvvvvv', '.vvvvvvvv.', '.v.vvvv.v.', '....vv....']), body: BAT_WINGS },
   stethoscope: {

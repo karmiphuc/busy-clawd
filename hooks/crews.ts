@@ -64,11 +64,11 @@ export const CREWS: Record<string, Crew> = {
   },
   riders: {
     name: 'Delivery riders',
-    him: { hat: 'rider', clothes: 'rider' },
+    him: { hat: 'rider', clothes: 'rider', accessory: 'box' },
     minis: [
       { hat: 'headphones', clothes: 'rider' },
       { hat: 'rider', clothes: 'rider', accessory: 'shades' },
-      { hat: 'cap', clothes: 'rider' },
+      { hat: 'cap', clothes: 'rider', accessory: 'box' },
       { hat: 'rider', clothes: 'rider', accessory: 'glasses' },
       { hat: 'conical', clothes: 'rider' },
     ],
