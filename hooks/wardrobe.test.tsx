@@ -666,7 +666,7 @@ const engine = (on: On, kept: Map<string, unknown>): { clock: ReturnType<typeof 
   on('agent.list', () => ({ value: [] }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('session.start', () => ({ cwd: '/' }))
-  on('store.get', (_, e) => ({ value: kept.get(e.key) }))
+  on('store.get', (_, e) => ({ value: kept.get(e.key) ?? (e.key === 'chooses' ? false : undefined) }))
   on('store.set', (_, e) => {
     kept.set(e.key, JSON.parse(JSON.stringify(e.value)))
     return { value: undefined }

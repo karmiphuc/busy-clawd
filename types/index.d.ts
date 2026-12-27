@@ -51,6 +51,6 @@ export type Stage = { take: number; isOff: boolean }
 
 declare module 'claude-code' {
   interface PluginState {
-    'busy-clawd': { crew: Doing; stage: Stage; outfit: Everyone | null; favourites: readonly Everyone[]; unkept: Unkept | null; window: Shown; isHere: boolean; isAuto: boolean }
+    'busy-clawd': { crew: Doing; stage: Stage; outfit: Everyone | null; favourites: readonly Everyone[]; unkept: Unkept | null; window: Shown; isHere: boolean; isAuto: boolean | null }
   }
 }

@@ -687,6 +687,8 @@ const beside = (floatColumns: number) =>
 const engine = (on: On): { posts: number; clock: ReturnType<typeof mock.clock> } => {
   const seen = { posts: 0, clock: mock.clock(on, { now: 1_000_000 }) }
   on('agent.list', () => ({ value: [] }))
+  // They only wear what a test gives them.
+  on('store.get', (_, e) => ({ value: e.key === 'chooses' ? false : undefined }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('ui.message', (_, e, next) => {
     seen.posts += 1

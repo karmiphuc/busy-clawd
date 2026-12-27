@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import type { Everyone, Look, Shown } from '../types'
-import { auto, forgetLook, letChoose, saveLook, wearOn, wornNow } from './closet'
+import { areChoosing, forgetLook, letChoose, saveLook, wearOn, wornNow } from './closet'
 import { CREWS } from './crews'
 import { BLUE, body, CLAY, eyes, GOLD, GREEN, INK, LEFT, legs, paint, pick, r, RED, stub } from './pixels'
 import type { Part } from './pixels'
@@ -290,7 +290,7 @@ export function hangWardrobe(on: On): void {
     const { tab, who, part } = view
     const show = (next: Partial<Shown>) => () => update($, shown, before => ({ ...before, ...next }))
     const look = lookOf(now, who)
-    const isAuto = await read($, auto)
+    const isAuto = await areChoosing($)
     const names = namesOf(look).join(', ') || (isAuto ? 'chooses for himself' : 'nothing on')
     const chooses = isAuto ? '✓ Dress themselves by the day' : 'Let them dress themselves by the day'
     const flip = (): Promise<void> => letChoose($, !isAuto)

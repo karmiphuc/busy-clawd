@@ -150,7 +150,7 @@ const engine = (on: On, kept: Map<string, unknown>): { clock: ReturnType<typeof 
   const clock = mock.clock(on, { now: 5_000 })
   on('agent.list', () => ({ value: [] }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('store.get', (_, e) => ({ value: kept.get(e.key) }))
+  on('store.get', (_, e) => ({ value: kept.get(e.key) ?? (e.key === 'chooses' ? false : undefined) }))
   on('store.set', (_, e) => {
     kept.set(e.key, e.value)
     return { value: undefined }

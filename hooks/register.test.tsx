@@ -678,6 +678,8 @@ const aMoment = async (): Promise<void> => {
 const engine = (on: On, tool: (name: string) => Promise<void> = aMoment, pieces: () => readonly object[] = () => PIECES): MockClock => {
   const clock = mock.clock(on, { now: 1_000_000 })
   on('agent.list', () => ({ value: [] }))
+  // They only wear what a test gives them.
+  on('store.get', (_, e) => ({ value: e.key === 'chooses' ? false : undefined }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('tool.call', async (_, e) => {

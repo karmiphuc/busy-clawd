@@ -10,12 +10,12 @@ A small Clawd who stands on the message box in the Claude desktop app and acts o
 
 ## Install
 
-**In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `samyin999/busy-clawd`, then choose **Add plugin**.
+**In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `karmiphuc/busy-clawd`, then choose **Add plugin**.
 
 **From a command line:**
 
 ```
-claude plugin install busy-clawd --marketplace samyin999/busy-clawd
+claude plugin install busy-clawd --marketplace karmiphuc/busy-clawd
 ```
 
 **To update him**, run these two, then restart Claude:
@@ -99,6 +99,45 @@ A different one each time a session starts, or is switched on again. The lift, t
 
 </details>
 
+## Left to themselves
+
+This is a fork of [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd), who made him, all he does at work and his wardrobe. Here, whoever you haven't dressed yourself gets dressed by the clock and the calendar.
+
+![Clawd celebrates Christmas, New Year, Tết, Lunar New Year and more](docs/festivals.gif)
+
+![Two dozen of his outfits, and minis in festive hats](docs/by-the-day.png)
+
+- **Working hours** (Monday to Friday, 9:00 to 18:00): a suit, now and then with a monocle, a moustache or a bowler hat.
+- **Late** (22:00 to 7:00): pyjamas.
+- **The rest of the time:** whatever he fancies, from a Hawaiian shirt to a duck on his head. The minis pick hats and glasses.
+- **On a festival** all of them dress up, and between jobs he decorates a tree, flies a kite, watches a lion dance and so on.
+- **When the work goes on and on** he often gets hungry: ice cream, satay, bánh mì or durian in his free hand, or bubble gum when he needs both. The minis nibble too.
+
+It is partly luck, so he is rarely the same twice. Anything you pick in the wardrobe stays on instead, until you take it off again. To stop all of it, open the wardrobe and press **Dress themselves by the day**.
+
+<details>
+<summary><b>His calendar</b></summary>
+
+| When | What |
+|---|---|
+| 1 to 7 January | New Year, with the year on his head and party glasses. Four minis in a row spell it |
+| January or February | Thaipusam, the Kitchen Gods, Tet, Chinese New Year up to the Lantern Festival |
+| 14 February, 8 and 14 March | Valentine's Day, Women's Day, Pi Day |
+| Spring | Hari Raya Puasa, April Fools' Day, Good Friday, Easter, Qingming, the Hung Kings |
+| 30 April, 1 May | Reunification Day, Labour Day |
+| May and June | Vesak, Hari Raya Haji, Children's Day, Awal Muharram, the Agong's birthday, Dragon Boat |
+| July and August | 27 July, Cat Day, Singapore's National Day, Qixi, Maulidur Rasul, Vu Lan, Merdeka |
+| September | Vietnam's National Day, Teachers' Day (10 September, and 20 November), Programmers' Day, Mid-Autumn, Malaysia Day, Pirate Day |
+| October | China's National Day, Vietnamese Women's Day, Deepavali, Halloween |
+| 24 November | Vietnam's Culture Day |
+| December | the winter solstice, Christmas from the first to the 27th, New Year's Eve |
+
+These are the public holidays of Vietnam, Singapore, Malaysia (the federal ones) and China, and some that are only for fun. The dates that move are the official ones for 2027. From 2028 to 2031 they are worked out, and the Muslim and Hindu ones may be a day off. After that only the fixed ones are left, until someone adds to the list in `hooks/festivals.ts`. Good Friday, Qingming and 27 July are quiet days: a white lily at most, no snacks and nothing silly.
+
+</details>
+
+His hours are at the top of `hooks/auto.ts`.
+
 ## The wardrobe
 
 ![Clawd and his five minis change from gentlemen into pirates, doctors, wizards, elves and bees](docs/wardrobe.gif)
@@ -107,9 +146,9 @@ A different one each time a session starts, or is switched on again. The lift, t
 
 <p align="center"><img src="docs/wardrobe.png" width="560" alt="The wardrobe: Clawd and his minis as pirates, and under them a row of tabs and all the teams"></p>
 
-- **Teams** dress all six of them at once: a pirate captain with his sailors, Dr Clawd with his nurses, a queen bee with her workers. There are 19.
+- **Teams** dress all six of them at once: a pirate captain with his sailors, Dr Clawd with his nurses, a queen bee with her workers. There are 29.
 - **Sets** are one team member's whole outfit, for whoever you pick at the top.
-- **Hats, clothes and accessories:** about 120 of them, one of each kind at a time, for him or for any mini. Click something again to take it off.
+- **Hats, clothes and accessories:** about 150 of them, one of each kind at a time, for him or for any mini. Click something again to take it off.
 - **Favourites:** put a look together, press the star, and it is one click away.
 
 They keep it on in all your sessions, and after a restart.
@@ -181,6 +220,11 @@ claude plugin test .
 | `hooks/arrivals.ts` | the nine ways he turns up |
 | `hooks/pixels.ts` | colours, sizes and drawing |
 | `hooks/clicks.ts` | how he and the minis answer a click |
+| `hooks/auto.ts` | what they put on by themselves, and his hours |
+| `hooks/festivals.ts` | the calendar |
+| `hooks/parties.ts` | what he does on festivals, and a few more ways to pass the time |
+| `hooks/moods.ts` | when he changes, gets hungry or finds something to do |
+| `hooks/snacks.ts` | what everyone eats |
 | `hooks/wardrobe.ts` | everything there is to wear, and how it goes on him |
 | `hooks/costumes.ts` | the hats, clothes and accessories themselves |
 | `hooks/crews.ts` | who wears what in each team |

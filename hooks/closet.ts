@@ -103,19 +103,31 @@ export async function forgetLook($: EngineInterface, everyone: Everyone): Promis
   await changeFavourites($, 'forgotten', everyone)
 }
 
-/** Whether whoever has nothing on chooses for himself, which they do unless they are told not to. The same in all sessions. */
-export const auto = atom({ plugin: 'busy-clawd', key: 'isAuto' } as const, true)
+/** Whether whoever has nothing on chooses for himself, which they do unless they are told not to. Until it has been looked up here, there is nothing. */
+const auto = atom({ plugin: 'busy-clawd', key: 'isAuto' } as const, null as boolean | null)
 const CHOOSES = 'chooses'
+/** How often it was switched here: what was looked up before that is old. */
 let switches = 0
+/** The same in all sessions, unless the store can't say. */
+async function lookUpAuto($: EngineInterface): Promise<boolean | undefined> {
+  try {
+    return (await $.store.get(CHOOSES)) !== false
+  } catch {
+    return undefined
+  }
+}
+export async function areChoosing($: EngineInterface): Promise<boolean> {
+  return (await read($, auto)) ?? (await lookUpAuto($)) ?? true
+}
 export async function letChoose($: EngineInterface, isAuto: boolean): Promise<void> {
   switches += 1
   await update($, auto, () => isAuto)
   void $.store.set(CHOOSES, isAuto).catch(() => undefined)
 }
-async function lookUpAuto($: EngineInterface): Promise<void> {
+async function lookAtAuto($: EngineInterface): Promise<void> {
   const before = switches
-  const kept = await $.store.get(CHOOSES)
-  if (switches === before && typeof kept === 'boolean' && kept !== (await read($, auto))) await update($, auto, () => kept)
+  const kept = await lookUpAuto($)
+  if (kept !== undefined && switches === before && kept !== (await read($, auto))) await update($, auto, latest => (switches === before ? kept : latest))
 }
 
 /** What was last picked, in this session or another, unless the store can't say. */
@@ -142,7 +154,7 @@ export async function wornNow($: EngineInterface): Promise<Everyone> {
 /** Takes over what was last picked and saved, in this session or another. If there is no telling, it stays as it is. */
 export async function lookAgain($: EngineInterface): Promise<void> {
   void putAway($).catch(() => undefined)
-  void lookUpAuto($).catch(() => undefined)
+  void lookAtAuto($).catch(() => undefined)
   const before = [picks, turns]
   const [worn, saved] = await Promise.all([lookUp($), lookUpFavourites($)])
   // Something picked meanwhile is newer than what was looked up.

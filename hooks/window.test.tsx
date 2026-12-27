@@ -15,9 +15,8 @@ const window = <S extends 'desktop' | 'terminal' | 'vscode' | 'mobile'>(surface:
     surface,
   }) as const
 /** What stands in for Claude Code itself. It has a store, and says how often something was opened. */
-const engine = (on: On): { opened: unknown[] } => {
+const engine = (on: On, kept = new Map<string, unknown>([['chooses', false]])): { opened: unknown[] } => {
   const seen: { opened: unknown[] } = { opened: [] }
-  const kept = new Map<string, unknown>()
   mock.clock(on, { now: 1_000_000 })
   on('agent.list', () => ({ value: [] }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -327,4 +326,24 @@ test('a Claude Code whose buttons can not hold pictures gets the lists, and they
     expect(await labels()).toEqual(off)
     await ui.unmount()
   }
+})
+
+test('unless they are told not to, they dress themselves, and are drawn in it', { timeoutMs: 30_000 }, async ($, on) => {
+  const kept = new Map<string, unknown>()
+  engine(on, kept)
+  const ui = await $.ui.mount(window('desktop'))
+  const switchOf = async (): Promise<string> => labelOf((await ui.find({ key: 'auto' })) as FoundElement)
+  expect([await switchOf(), await worn(ui)]).toEqual(['✓ Dress themselves by the day', PEOPLE.map(() => 'chooses for himself')])
+  await go(ui, 'auto')
+  expect([await switchOf(), await worn(ui), kept.get('chooses')]).toEqual(['Let them dress themselves by the day', sayAll(NOBODY), false])
+  await go(ui, 'auto', 'tab-hat', 'hat-crown')
+  expect([(await worn(ui))[0], (await worn(ui))[1], kept.get('chooses')]).toEqual([saysOf({ hat: 'crown' }), 'chooses for himself', true])
+  await ui.unmount()
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const him = await $.ui.mount({ plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} }, surface: 'desktop' })
+  for (let i = 0; i < 20; i++) await him.advance(300)
+  const colors = (await him.findAll({ type: 'Box', in: 'clawd-0' })).map(({ props }) => props.backgroundColor)
+  // His crown is still there.
+  expect([colors.includes('#d97757'), colors.includes('#f2bd4b')]).toEqual([true, true])
+  await him.unmount()
 })

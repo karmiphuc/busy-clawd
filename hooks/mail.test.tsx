@@ -577,6 +577,8 @@ const session = ($: Engine, on: On, before?: Partial<Doing>) => {
   on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: [{ kind: 'five_hour', percentUsed: 100 }] } }) as never)
   on('session.compact', () => new Promise<never>(() => undefined))
   on('agent.list', () => ({ value: agents }) as never)
+  // They only wear what a test gives them.
+  on('store.get', (_, e) => ({ value: e.key === 'chooses' ? false : undefined }))
   on('session.send', () => answer() as never)
   on('prompt.submit', (_, e) => (e.text.includes('drop me') ? { drop: 'no' } : { text: e.text }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))

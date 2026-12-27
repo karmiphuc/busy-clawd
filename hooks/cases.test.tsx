@@ -618,6 +618,8 @@ const session = ($: Engine, on: On, before?: Partial<Doing>) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: windows } }) as never)
   on('agent.list', () => ({ value: agents }) as never)
+  // They only wear what a test gives them.
+  on('store.get', (_, e) => ({ value: e.key === 'chooses' ? false : undefined }))
   let compaction: { done: (result: unknown) => void; fail: (error: Error) => void } | undefined
   on('session.compact', () => new Promise((done, fail) => (compaction = { done: done as (result: unknown) => void, fail })) as never)
   on('prompt.submit', (_, e) => ({ text: e.text }))

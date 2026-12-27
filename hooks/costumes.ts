@@ -1878,16 +1878,16 @@ export const ACCESSORIES: Record<string, Accessory> = {
 
 // ---- One thing on another ----
 
-const REDS = ['robe', 'gift', 'christmas', 'santa', 'varsity', 'strawberry', 'melon', 'hero', 'tet', 'tang', 'singapore', 'malaysia', 'vietnam', 'china']
+const REDS = ['robe', 'gift', 'christmas', 'santa', 'varsity', 'strawberry', 'melon', 'hero', 'tet', 'singapore', 'malaysia', 'vietnam', 'china']
 const YELLOWS = ['bee', 'raincoat', 'duckling']
 const BLUES = ['dungarees', 'apron', 'football', 'aodai']
 const DARKS = ['suit', 'gown', 'tuxedo', 'skeleton', 'penguin']
 const [DARK_RED, DARK_BLUE, DARK_GOLD] = ['#7a1a26', '#26344f', '#8f5d3b'] as const
 /** What melts into which clothes, and under which hats, and the color of the thin line around it then. */
 const LINED: Readonly<Record<string, readonly (readonly [color: string, on: readonly string[], under?: readonly string[]])[]>> = {
-  bandana: [[DARK_RED, REDS]],
-  bell: [[DARK_RED, REDS]],
-  scarf: [[DARK_RED, REDS]],
+  bandana: [[DARK_RED, REDS], [DARK_GOLD, ['tang']]],
+  bell: [[DARK_RED, REDS], [DARK_GOLD, ['tang']]],
+  scarf: [[DARK_RED, REDS], [DARK_GOLD, ['tang']]],
   mask: [[DARK_RED, [], ['headband', 'headscarf']]],
   medal: [[DARK_GOLD, YELLOWS], [DARK_BLUE, BLUES]],
   bowTie: [[DARK_BLUE, BLUES]],
