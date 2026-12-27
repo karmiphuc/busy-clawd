@@ -2,8 +2,10 @@ import type { EngineInterface, On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
 import type { Doing } from '../types'
-import { begin, betweenOf, CALM, dropOf, hear, idleOf, move, paceOf, tick, timeOf } from './motion'
+import { begin, betweenOf, CALM, dropOf, hear, idleOf, move, paceOf, takeDesks, tick, timeOf } from './motion'
 import type { Live } from './motion'
+import { LAP_WIDTH, WIDTH } from './pixels'
+import { deliver } from './post'
 import { register } from './register'
 import { frame, HELPER_WIDTH } from './scenes'
 import type { Part } from './scenes'
@@ -84,6 +86,66 @@ test('a job in the background shows beside him while he works, moves up for a he
   expect(draw(live, 3).some(([x, , , , color]) => x < 3 * HELPER_WIDTH && color === '#5fd38a')).toBe(true)
   play(live, 3, 20)
   expect(screens(draw(live, 3))).toEqual([])
+})
+
+test('in a narrow window nobody has a desk: two helpers fit into his own space, and he moves over for them and back', () => {
+  const live = begin(at('command', { computer: 4 }))
+  takeDesks(live, 0)
+  play(live, 2, 20)
+  const bodies = (parts: readonly Part[]): number => parts.filter(([, , w, , color]) => w === 12 && color === '#d97757').length
+  const hisLeft = (parts: readonly Part[]): number => Math.min(...parts.filter(([, , w, , color]) => w === 24 && color === '#d97757').map(([x]) => x))
+  const alone = hisLeft(draw(live, 2))
+  hear(live, at('command', { computer: 4, helpers: [0, 1] }))
+  let last = alone
+  for (let i = 1; i <= 90; i++) {
+    if (i % 3 === 0) tick(live, false)
+    move(live, 2, false)
+    const now = draw(live, 2)
+    expect(now.every(([x, y, w, h]) => x >= 0 && x + w <= WIDTH && y >= 0 && y + h <= 48)).toBe(true)
+    // He shuffles, and never leaps.
+    expect(Math.abs(hisLeft(now) - last)).toBeLessThanOrEqual(3)
+    last = hisLeft(now)
+  }
+  expect([bodies(draw(live, 2)) >= 2, last > alone + 30]).toEqual([true, true])
+  hear(live, at('command', { computer: 4 }))
+  play(live, 2, 40)
+  expect(hisLeft(draw(live, 2))).toBe(alone)
+  // Nothing he does on his feet later is squeezed: he has gone back before it starts.
+  hear(live, at('command', { computer: 4, helpers: [2], shell: 'running' }))
+  play(live, 2, 30)
+  hear(live, at('idle', { computer: 4 }))
+  for (let i = 1; i < 900; i++) {
+    if (i % 3 === 0) tick(live, true)
+    move(live, 2, false)
+    if (live.idle !== undefined || live.leftOn !== undefined) expect(live.lap?.shift).toBe(0)
+  }
+})
+
+test('there a message is a letter on his laptop for a while, and nothing waits for it', () => {
+  const live = begin(at('reply', { computer: 4, helpers: [0] }))
+  takeDesks(live, LAP_WIDTH)
+  const run = (tenths: number): void => {
+    for (let i = 1; i <= tenths * 3; i++) {
+      if (i % 3 === 0) tick(live, false)
+      deliver(live, 3, false)
+      move(live, 3, false)
+    }
+  }
+  run(20)
+  hear(live, at('reply', { computer: 4, helpers: [0], mail: [{ id: 1, way: 'out', to: 0 }] }))
+  run(2)
+  expect([live.lettered !== undefined, live.show, live.planes.length, live.helpers[0]?.reads?.how]).toEqual([true, undefined, 0, 'nod'])
+  run(40)
+  expect([live.lettered, live.helpers[0]?.reads]).toEqual([undefined, undefined])
+  // Given his desk back in the middle of one, he takes up what comes next as ever.
+  takeDesks(live, undefined)
+  hear(live, at('reply', { computer: 4, helpers: [0], mail: [{ id: 1, way: 'out', to: 0 }, { id: 2, way: 'out', to: 0 }] }))
+  let hasPlayed = false
+  for (let i = 0; i < 40; i++) {
+    run(1)
+    hasPlayed ||= live.show !== undefined || live.planes.length > 0
+  }
+  expect([hasPlayed, live.lettered]).toEqual([true, undefined])
 })
 
 type Hook = ($: EngineInterface, e: object, next: (e: object) => unknown) => unknown

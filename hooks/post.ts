@@ -49,12 +49,20 @@ const arrive = (live: Live, room: number, id: number | undefined, how: Reading['
   if (helper.leaving !== undefined && helper.ducked === 0) helper.leaving = 0
   delete helper.awaits
 }
+/** Tenths of a second a letter shows there. */
+const LETTERED = 30
 /** Takes in what is new. One letter at a time, and one message for each helper: any more are not played again. */
-const takeIn = (live: Live): void => {
+const takeIn = (live: Live, room: number): void => {
   const { post, doing, show } = live
   for (const mail of doing.mail ?? []) {
     if (mail.id <= post.seen) continue
     post.seen = mail.id
+    // With no desk and no screen in sight there is only a letter on the back of his laptop, and a nod from whoever gets one.
+    if (live.lap !== undefined) {
+      live.lettered = LETTERED
+      if (mail.way === 'out') arrive(live, room, mail.to, 'nod')
+      continue
+    }
     const isPlaying = mail.to === undefined ? post.waiting.some(one => isForSession(one.mail)) || (show !== undefined && isLetter(show)) : isExpecting(live, mail.to) || helperOf(live, mail.to)?.reads !== undefined
     if (isPlaying) continue
     post.waiting.push({ mail, age: 0 })
@@ -261,7 +269,13 @@ const cutShort = (live: Live): void => {
 /** One frame of all that goes between him and the others. It comes before the frame's own moving about. */
 export const deliver = (live: Live, room: number, isStill: boolean): void => {
   const { post } = live
-  takeIn(live)
+  if (live.lap !== undefined && (live.show !== undefined || live.planes.length > 0 || post.waiting.length > 0)) {
+    if (live.show !== undefined) endShow(live)
+    live.planes = []
+    post.waiting = []
+    live.helpers.forEach(helper => delete helper.awaits)
+  }
+  takeIn(live, room)
   follow(live)
   gather(live)
   const isGoing = mustGo(live)

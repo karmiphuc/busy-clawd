@@ -62,6 +62,17 @@ export const CREWS: Record<string, Crew> = {
       { hat: 'hard', clothes: 'dungarees', accessory: 'moustache' },
     ],
   },
+  riders: {
+    name: 'Delivery riders',
+    him: { hat: 'rider', clothes: 'rider' },
+    minis: [
+      { hat: 'headphones', clothes: 'rider' },
+      { hat: 'rider', clothes: 'rider', accessory: 'shades' },
+      { hat: 'cap', clothes: 'rider' },
+      { hat: 'rider', clothes: 'rider', accessory: 'glasses' },
+      { hat: 'conical', clothes: 'rider' },
+    ],
+  },
   court: {
     name: 'Royal court',
     him: { hat: 'crown', clothes: 'robe', accessory: 'monocleChain' },

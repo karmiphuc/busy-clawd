@@ -118,12 +118,15 @@ const spelled = (year: number, [, , , , last]: Everyone['minis']): Everyone['min
 
   return [{ hat: `number${d}` }, { hat: `number${c}` }, { hat: `number${b}` }, { hat: `number${a}` }, last]
 }
+/** How often it is a day out on the road for all of them, rather than one in a suit. */
+const RIDES = 0.2
 /** Puts everyone in something for a day. `luck` answers a number from 0 up to 1, and another each time. */
 export const dressFor = ({ base, festivals }: Day, luck: Luck = Math.random, year = new Date().getFullYear()): Everyone => {
   const clothes: Look = base === undefined ? NOTHING : { clothes: base }
   const teams = festivals.flatMap(name => PARTIES[name].teams ?? [])
   const extras = festivals.flatMap(name => PARTIES[name].extras ?? [])
   if (festivals.length === 0) {
+    if (base === 'suit' && CREWS.riders !== undefined && luck() < RIDES) return { him: CREWS.riders.him, minis: CREWS.riders.minis }
     // Now and then all of them agree on something.
     const together = base === undefined && luck() < 0.2 ? any(Object.values(CREWS), luck) : undefined
     if (together !== undefined) return { him: together.him, minis: together.minis }

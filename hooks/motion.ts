@@ -6,7 +6,8 @@ import { holdsWork, isReading } from './mail'
 import type { Plane, Reading, Show } from './mail'
 import { IDLES } from './idles'
 import { PASTIMES } from './parties'
-import { MOST_HELPERS } from './pixels'
+import { MOST_HELPERS, MOVES_OVER } from './pixels'
+import type { Lap } from './pixels'
 import { handsRest, HEIGHT, HOPPER, isScreenAct, JUMP, restOf } from './scenes'
 import type { Between, Helper, Idle, Scene, Shown } from './scenes'
 import { isSameLook, NOBODY, NOTHING } from './wardrobe'
@@ -78,6 +79,8 @@ const DOFF = 14
 /** How far down hides the little terminal he left on, and tenths of a second he has been up from his desk before it comes. */
 const TERMINAL_HEIGHT = 26
 const LEAVES_ON = 7
+/** How far he moves over in a frame when there is little room. */
+const SHUFFLES = 2
 /** Frames the laptop he sits on takes to come up under him and to sink away, or to do so with something waiting, and he to sit down. */
 const COMES_UP = 26
 const SINKS = 30
@@ -144,6 +147,9 @@ export type Live = {
   part: number
   isTicked?: boolean
   computer: number
+  /** There in a narrow window, where nobody has a desk; and how long there is a letter on his laptop then. */
+  lap?: Lap
+  lettered?: number
   /** How far along his hands are, and whether they have stopped so he can move on. */
   beat: number
   isResting?: boolean
@@ -297,6 +303,21 @@ export const change = (live: Live): void => {
   if (live.swap !== undefined || seatOf(live.scene, 0) === -1) delete live.cover
 }
 
+/** Whether he moves over for whoever is beside him: at work, or for a moment on his feet. Anything else he does takes all his room. */
+const makesRoom = ({ helpers, beside, doing, scene, arriving, leftOn }: Live): boolean =>
+  (helpers.length > 0 || beside !== undefined || doing.shell === 'running') && (seatOf(scene, 0) !== -1 || scene === 'ponder' || scene === 'done') && arriving === undefined && leftOn === undefined
+/** Takes away their desks, or gives them back. */
+export const takeDesks = (live: Live, extra: number | undefined): void => {
+  if (extra === undefined) delete live.lap
+  else live.lap = { extra, shift: live.lap?.shift ?? (makesRoom(live) ? MOVES_OVER : 0) }
+}
+/** One frame of him moving over, or back. */
+const moveOver = (live: Live, isStill: boolean): void => {
+  const { lap } = live
+  if (lap === undefined) return
+  const to = makesRoom(live) ? MOVES_OVER : 0
+  lap.shift = isStill ? to : lap.shift < to ? Math.min(to, lap.shift + SHUFFLES) : Math.max(to, lap.shift - SHUFFLES)
+}
 /** Everyone already in place, for when he is first drawn. */
 export const begin = (doing: Doing, everyone: Everyone = NOBODY, arrives?: number): Live => {
   // A celebration that is already over isn't played again when he is redrawn.
@@ -365,7 +386,7 @@ const passTime = (live: Live, isWatched: boolean): void => {
     delete live.idle
     live.untilIdle = IDLE_GAP
   } else if (live.untilIdle > 0) live.untilIdle -= 1
-  else if (isWatched) {
+  else if (isWatched && (live.lap?.shift ?? 0) === 0) {
     const fresh = IDLES.map((_, i) => i).filter(i => !live.lately.includes(i))
     const which = live.picks?.(live.lately) ?? fresh[Math.floor(Math.random() * fresh.length)] ?? 0
     live.idle = { which, t: 0 }
@@ -427,6 +448,7 @@ export const tick = (live: Live, isWatched = true): void => {
   blink(live.lids)
   if (live.leftOn !== undefined) live.leftOn.age += 1
   if (live.beside !== undefined) live.beside.age += 1
+  if (live.lettered !== undefined && --live.lettered <= 0) delete live.lettered
   // Nothing else gets going until he is up.
   if (live.swap !== undefined || live.arriving !== undefined) return
   // While he is at a message, what he was doing stands still.
@@ -525,7 +547,7 @@ const pressOn = (live: Live, isStill: boolean): void => {
 const leaveOn = (live: Live, isStill: boolean): void => {
   const { leftOn, doing, scene, since, swap } = live
   if (leftOn === undefined) {
-    if (doing.shell === 'running' && isOnFeet(live) && swap === undefined && scene !== 'ponder' && scene !== 'compact' && since >= LEAVES_ON) live.leftOn = { risen: isStill ? RISE : 0, ducked: 0, age: 0, how: doing.shell }
+    if (doing.shell === 'running' && isOnFeet(live) && swap === undefined && scene !== 'ponder' && scene !== 'compact' && since >= LEAVES_ON && (live.lap?.shift ?? 0) === 0) live.leftOn = { risen: isStill ? RISE : 0, ducked: 0, age: 0, how: doing.shell }
     return
   }
   if (leftOn.risen < RISE) leftOn.risen += 1
@@ -644,6 +666,7 @@ export const move = (live: Live, room: number, isStill: boolean): void => {
     passOver(live)
   }
   knockOff(live, isStill)
+  moveOver(live, isStill)
   leaveOn(live, isStill)
   leaveBeside(live, room, isStill)
   pressOn(live, isStill)
@@ -684,6 +707,7 @@ const isGoing = (terminal: Terminal | undefined): boolean => terminal !== undefi
 export const isMoving = (live: Live, room = MOST_HELPERS): boolean =>
   live.wanted !== live.scene ||
   live.post.waiting.length > 0 ||
+  (live.lap !== undefined && live.lap.shift !== (makesRoom(live) ? MOVES_OVER : 0)) ||
   live.isChanging === true ||
   live.swap !== undefined ||
   live.arriving !== undefined ||
@@ -747,6 +771,8 @@ export const betweenOf = (live: Live): Between => {
     press: live.press,
     show,
     planes,
+    lap: live.lap,
+    hasLetter: live.lettered !== undefined,
     outfit: live.outfit,
     arriving: live.arriving,
   }
@@ -762,10 +788,10 @@ export const putsOffArriving = (live: Live): boolean => {
 }
 /** The same with motion turned down: held still, his hands are off the keys and nothing is on its way in or out. */
 export const stillOf = (live: Live): Between => {
-  const { cap, cocoa, leftOn, beside, show, outfit } = betweenOf(live)
+  const { cap, cocoa, leftOn, beside, show, outfit, lap, hasLetter } = betweenOf(live)
   const held = <T extends LeftOn>(one: T): T => ({ ...one, t: 18, ...(one.over !== undefined && { over: 5 }) })
 
-  return { beat: 0, isResting: true, show, cap, cocoa, outfit, press: { n: 0, p: 0, up: 1, sat: 1 }, leftOn: leftOn && held(leftOn), beside: beside && held(beside) }
+  return { beat: 0, isResting: true, lap, hasLetter, show, cap, cocoa, outfit, press: { n: 0, p: 0, up: 1, sat: 1 }, leftOn: leftOn && held(leftOn), beside: beside && held(beside) }
 }
 
 /** How far down behind the message box he is himself. */

@@ -7,6 +7,7 @@ import { nextArrival } from './arrivals'
 import { areChoosing, lookAfterReload, lookAgain, wornNow } from './closet'
 import { LOOKS, nextLook, PAUSE_FOR } from './motion'
 import { COMPUTERS, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
+import { LAP_WIDTH } from './pixels'
 import { hangWardrobe, openWardrobe } from './window'
 
 const START: Doing = { act: 'idle', task: null, computer: 0, helpers: [], born: 0 }
@@ -16,12 +17,19 @@ const stage = atom({ plugin: 'busy-clawd', key: 'stage' } as const, FIRST)
 
 /** Columns kept free at the message box's left end, where the app says `5 subagents working`. */
 const WORDS = 30
-/** How many helpers fit to his left without coming near those words. */
-const roomFor = (floatColumns: number, gutter: number): number => {
+/** With room for fewer desks than this beside his, nobody has one. */
+const DESKS = 3
+/** How many helpers fit to his left without coming near those words, and how much wider the drawing is than he is if they have no desks. */
+const roomFor = (floatColumns: number, gutter: number): { room: number; lap?: number } => {
   const messageBox = floatColumns - 2 * gutter - 3
   const free = messageBox - WORDS - WIDTH / PER_COLUMN - 2
 
-  return Math.max(0, Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / PER_COLUMN))))
+  const room = Math.max(0, Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / PER_COLUMN))))
+  if (room >= DESKS) return { room }
+  // With no desks they sit closer together, and he moves over: two fit into his own space.
+  const lap = LAP_WIDTH * Math.max(0, Math.min(MOST_HELPERS - 2, Math.floor((free * PER_COLUMN) / LAP_WIDTH)))
+
+  return { room: 2 + lap / LAP_WIDTH, lap }
 }
 
 /** What the main conversation is doing; `team` only while it waits on its agents with nothing of its own to do. */
@@ -687,17 +695,17 @@ export const register: Register = on => {
     const now = await read($, stage)
     if (now.isOff) return next(e)
     const { Box, Client } = $.ui.resolve(e)
-    const room = roomFor(e.props.floatColumns, e.props.maxColumns)
+    const { room, lap } = roomFor(e.props.floatColumns, e.props.maxColumns)
     const everyone = await wornNow($)
     const way = await arrives($)
-    const columns = (WIDTH + room * HELPER_WIDTH) / PER_COLUMN
+    const columns = (WIDTH + (lap ?? room * HELPER_WIDTH)) / PER_COLUMN
     const rows = HEIGHT / PER_ROW
 
     // He stands on the message box's top edge, near its right end, at every window size.
     return (
       <Box width={0} height={0}>
         <Box position="absolute" anchor="above" right={3} bottom={0} width={columns} height={rows}>
-          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, everyone, isAuto: await areChoosing($), ...(way !== undefined && { arrives: way }) }} />
+          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, ...(lap !== undefined && { lap }), everyone, isAuto: await areChoosing($), ...(way !== undefined && { arrives: way }) }} />
         </Box>
       </Box>
     )

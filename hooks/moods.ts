@@ -37,6 +37,8 @@ const PECKISH = 0.7
 const COMES = 1 / 12
 /** On a festival there is more to do. */
 const FESTIVE_GAP = 220
+/** How often he puts up a sign, rather than anything else. */
+const SIGNED = 0.3
 
 const quiet = ({ day }: Mood): boolean => day !== undefined && isQuiet(day.festivals)
 const wears = (live: Live, mood: Mood): void => {
@@ -70,7 +72,11 @@ export const pastimeFor = (mood: Mood, lately: readonly number[], luck = Math.ra
   const all = PASTIMES.map((pastime, i) => ({ ...pastime, i })).filter(({ i }) => !lately.includes(i))
   const festive = all.filter(({ when }) => when?.some(name => festivals.includes(name)) === true)
   const usual = all.filter(({ when, name }) => when === undefined && (!quiet(mood) || CALM.includes(name)))
-  const from = festive.length > 0 && luck() < 0.7 ? festive : usual
+  // Now and then it is a sign, and one that sends you to bed only comes late.
+  const isSign = ({ name }: { name: string }): boolean => name.startsWith('Puts up a sign')
+  const signs = usual.filter(one => isSign(one) && (!('isLate' in one) || mood.day?.base === 'pyjamas'))
+  const others = usual.filter(one => !isSign(one))
+  const from = festive.length > 0 && luck() < 0.7 ? festive : signs.length > 0 && luck() < SIGNED ? signs : others
 
   return from[Math.floor(luck() * from.length)]?.i
 }

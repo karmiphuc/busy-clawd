@@ -14,6 +14,20 @@ export const HELPER_WIDTH = 38
 export const INSET = 2
 /** The most who stand beside him. Every agent still has its bar on his screen. */
 export const MOST_HELPERS = 5
+/**
+ * In a narrow window nobody has a desk: they sit close together with a laptop on their laps. That is how much room each
+ * helper takes then, how far he moves over to make some for them, and where the first of them ends, from his own left side.
+ */
+export const LAP_WIDTH = 18
+export const MOVES_OVER = 40
+export const LAP_NEXT = 10
+/** How much wider than his own space the drawing is then, and how far he has moved over in it. */
+export type Lap = { extra: number; shift: number }
+/** Where his own space begins, and where his helpers end and how far apart they are. */
+export const layoutOf = (room: number, lap: Lap | undefined): { his: number; ends: number; apart: number; wide: number } =>
+  lap === undefined
+    ? { his: room * HELPER_WIDTH, ends: room * HELPER_WIDTH, apart: HELPER_WIDTH, wide: WIDTH + room * HELPER_WIDTH }
+    : { his: lap.extra + lap.shift, ends: lap.extra + lap.shift + LAP_NEXT, apart: LAP_WIDTH, wide: WIDTH + lap.extra }
 export const HEIGHT = 48
 export const COMPUTERS = 5
 

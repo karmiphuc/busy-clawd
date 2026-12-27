@@ -2,7 +2,7 @@ import type { ClientModule } from 'claude-code'
 
 import type { Doing, Everyone } from '../types'
 import { greet, isGreeting, press, step, typing } from './clicks'
-import { begin, betweenOf, dropOf, FRAME_MS, FRAMES_PER_TICK, CALM, hear, idleOf, move, paceOf, putsOffArriving, stillOf, tick, timekeeper, timeOf } from './motion'
+import { begin, betweenOf, dropOf, FRAME_MS, FRAMES_PER_TICK, CALM, hear, idleOf, move, paceOf, putsOffArriving, stillOf, takeDesks, tick, timekeeper, timeOf } from './motion'
 import type { Live } from './motion'
 import { deliver } from './post'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
@@ -11,7 +11,8 @@ import { feel, newMood, nibbles, picks, snackOf } from './moods'
 import type { Mood } from './moods'
 import { everyoneFrom } from './wardrobe'
 
-type Props = Doing & { room: number; everyone?: Everyone; arrives?: number; isAuto?: boolean }
+/** `lap` is how much wider the drawing is than he is when nobody has a desk. */
+type Props = Doing & { room: number; lap?: number; everyone?: Everyone; arrives?: number; isAuto?: boolean }
 
 const draw = (live: Live, mood: Mood, room: number, isStill: boolean): Part[] => {
   const shown = isStill && live.shown !== undefined ? { act: live.shown.act, t: 18 } : live.shown
@@ -22,8 +23,10 @@ const draw = (live: Live, mood: Mood, room: number, isStill: boolean): Part[] =>
   return frame(live.scene, isStill ? 18 : timeOf(live), live.computer, shown, { helpers, room }, dropOf(live), isStill ? undefined : idleOf(live), !isStill && live.lids.shut > 0, between)
 }
 
+/** Which of the five computers is a laptop he sits behind. */
+const LAPTOP = 4
 /** Each drawn Clawd's own progress, kept beside its surface because a surface's state is read-only. */
-type Mine = { live: Live; mood: Mood; room: number; pace: () => void }
+type Mine = { live: Live; mood: Mood; room: number; width: number; pace: () => void }
 const lives = new WeakMap<object, Mine>()
 /** How long nobody has to be looking, in milliseconds, before he is drawn less often: he may well be in sight beside another window. */
 const UNSEEN_AFTER = 60_000
@@ -36,16 +39,20 @@ const isStanding = ({ scene, idle, swap, arriving, helpers, leftOn, cap, show, p
   scene === 'idle' && idle === undefined && swap === undefined && arriving === undefined && helpers.length === 0 && leftOn === undefined && cap === 0 && show === undefined && planes.length === 0 && aloft === 0
 
 /** What was last drawn, and for how many helpers there was room then. */
-type Drawn = { parts: Part[]; room: number }
+type Drawn = { parts: Part[]; width: number; room: number }
 
-const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, isAuto = false, ...doing }, surface) => {
+const Clawd: ClientModule<Props, Drawn> = ({ room, lap, everyone: kept, arrives, isAuto = false, ...said }, surface) => {
+  // On his lap it is always the same laptop.
+  const doing = lap === undefined ? said : { ...said, computer: LAPTOP }
+  const width = WIDTH + (lap ?? room * HELPER_WIDTH)
   const { Box } = surface.elements
   const everyone = everyoneFrom(kept)
   let mine = lives.get(surface)
 
   if (mine === undefined) {
-    const fresh: Mine = { live: begin(doing, everyone, arrives), mood: newMood(everyone), room, pace: () => undefined }
+    const fresh: Mine = { live: begin(doing, everyone, arrives), mood: newMood(everyone), room, width, pace: () => undefined }
     const { live, mood } = fresh
+    takeDesks(live, lap)
     picks(live, mood, everyone, isAuto)
     // The first time he is simply dressed already, and so are his minis.
     live.outfit = live.wants.him
@@ -95,7 +102,7 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, isAu
       const parts = draw(live, mood, fresh.room, isStill)
       if (isSame(parts, drawn)) return
       drawn = parts
-      surface.setState({ parts, room: fresh.room })
+      surface.setState({ parts, room: fresh.room, width: fresh.width })
     }
     fresh.pace = () => {
       const next = paceOf(live, fresh.room, isBusy(), performance.now() - seenAt > UNSEEN_AFTER)
@@ -113,12 +120,13 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, isAu
     picks(mine.live, mine.mood, everyone, isAuto)
     hear(mine.live, doing)
     mine.room = room
+    mine.width = width
+    takeDesks(mine.live, lap)
     mine.pace()
   }
 
   // A resize moves his own left edge, so what was drawn for the old width is no use.
-  const parts = surface.state?.room === room ? surface.state.parts : draw(mine.live, mine.mood, room, surface.isMotionReduced)
-  const width = WIDTH + room * HELPER_WIDTH
+  const parts = surface.state?.room === room && surface.state.width === width ? surface.state.parts : draw(mine.live, mine.mood, room, surface.isMotionReduced)
 
   return (
     <Box width={width / PER_COLUMN} height={HEIGHT / PER_ROW}>

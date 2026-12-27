@@ -42,6 +42,8 @@ const INKS: Readonly<Record<string, string>> = {
   L: '#c3dc35',
   e: '#e8505a',
   f: '#45b4e0',
+  j: '#1fa35a',
+  J: '#157a43',
   x: CLAY,
 }
 const ink = (letter: string): string => INKS[letter] ?? INK
@@ -143,6 +145,23 @@ export const HATS: Record<string, Hat> = {
       '...pppppppppp...',
     ],
     ['.wwwwwwww.', 'wwwwwwwwww', 'wwwwwwwwww', '.wwwwwwww.', '..wwwwww..', '..yyyyyy..'],
+  ),
+  rider: hat(
+    'Rider’s helmet',
+    1,
+    2,
+    [
+      '.......jjjjjjjj.......',
+      '....jjjjjWWWWjjjjj....',
+      '..jjjjjjjWWWWjjjjjjj..',
+      '.jjjjjjjjWWWWjjjjjjjj.',
+      '.jjjjjjjjWWWWjjjjjjjj.',
+      '.jjjjjjjjWWWWjjjjjjjj.',
+      'JkkkkkkkkkkkkkkkkkkkkJ',
+      'JJKKKKKKKKKKKKKKKKKKJJ',
+    ],
+    ['...jWWj...', '.jjjWWjjj.', '.jjjWWjjj.', 'jjjjWWjjjj', 'kkkkkkkkkk'],
+    { back: { k: 'J', K: 'j' } },
   ),
   hard: hat(
     'Hard hat',
@@ -1008,6 +1027,8 @@ const flare = (x: number, y: number, h: number, color: string, trim = color): vo
     }),
   )
 
+/** On its way already. */
+const EMBLEM = picture('WW..WW....', '.WW..WW...', '..WW..WW..', '.WW..WW...', 'WW..WW....')
 const BOW = picture('rrr..rrr', 'rrrRRrrr', 'rrr..rrr')
 const STRINGS = picture('WW.WW', '.WWW.', 'WW.WW')
 const TEN = picture('W.WWW', 'W.W.W', 'W.W.W', 'W.WWW')
@@ -1071,6 +1092,20 @@ export const CLOTHES: Record<string, Clothes> = {
     r(at + 8, top, 8, 1, CLAY)
     r(at + 11.5, top + 1, 1, 20, ink('k'))
   }),
+  rider: clothes(
+    'Delivery rider',
+    ['jjjJxxJjjj', 'jWjjWjjjjj', 'jjWjjWjjjj', 'jWjjWjjjjj', 'jjjjjjjjjj', 'LLLLLLLLLL'],
+    'j',
+    (at, top, hem) => {
+      r(at + 8, top, 8, 1, CLAY)
+      r(at + 6, top, 2, 1, ink('J'))
+      r(at + 16, top, 2, 1, ink('J'))
+      // The stripes that shine in the dark.
+      r(at - 24, hem > top + 6 ? top + 7 : top + 5, 72, 1, ink('L'))
+      EMBLEM(at + 8, top + 1)
+    },
+    sleeve('j', 'L'),
+  ),
   sheriff: clothes(
     'Sheriff',
     ['TTTxxxxTTT', 'TTThhhhToT', 'TTThhhhooo', 'TTThhhhToT', 'TTThhhhTTT', 'TTThhhhTTT'],

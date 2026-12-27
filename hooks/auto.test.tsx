@@ -14,6 +14,7 @@ import { CALM, PASTIMES } from './parties'
 import { deliver } from './post'
 import { frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, WIDTH } from './scenes'
 import type { Part } from './scenes'
+import { SIGNS, widthOf } from './signs'
 import { everyoneFrom, isSameEveryone, isSameLook, NOBODY } from './wardrobe'
 
 const MANY = { timeoutMs: 60_000 }
@@ -72,7 +73,8 @@ test('he wears a suit in working hours, pyjamas late at night, and what he likes
   for (const day of [26, 27]) expect([wears(day, 9), wears(day, 13), wears(day, 17)]).toEqual([undefined, undefined, undefined])
   for (const day of [21, 26, 27]) expect([wears(day, 21, 59), wears(day, 22), wears(day, 0), wears(day, 6, 59), wears(day, 7)]).toEqual([undefined, 'pyjamas', 'pyjamas', 'pyjamas', undefined])
   for (let i = 0; i < 40; i++) {
-    expect(dressFor(dayAt(on(2027, 720, 11)), luck(i)).him.clothes).toBe('suit')
+    // Now and then they are all out on the road.
+    expect(['suit', 'rider']).toContain(dressFor(dayAt(on(2027, 720, 11)), luck(i)).him.clothes)
     expect(dressFor(dayAt(on(2027, 720, 23)), luck(i)).him.clothes).toBe('pyjamas')
   }
 })
@@ -147,7 +149,7 @@ test('as the hour or the day changes he changes, never in sight, and picks up wh
       last = it.live.outfit
       wasUp = isUp
     })
-    expect([act, before.clothes, it.live.outfit.clothes, it.live.doing.act]).toEqual([act, 'suit', 'pyjamas', act])
+    expect([act, before.clothes === 'suit' || before.clothes === 'rider', it.live.outfit.clothes, it.live.doing.act]).toEqual([act, true, 'pyjamas', act])
   }
 })
 
@@ -253,9 +255,21 @@ test('each new pastime starts and ends with him just standing there, puts everyt
       const [a, b] = [gridOf(before), gridOf(now)]
       let jump = 0
       for (let k = 0; k < b.length; k++) if (a[k] !== b[k]) jump += 1
-      if (jump > 300) expect([name, f, jump]).toBe('steady')
+      // Every letter of a sign has edges, so that much changes when it only goes up by one of his pixels.
+      if (jump > (name.startsWith('Puts up a sign') ? 420 : 300)) expect([name, f, jump]).toBe('steady')
     }
   })
+})
+
+test('every sign fits on its board, only says what can be written, and one for bedtime only comes late', () => {
+  for (const { pages } of SIGNS) for (const page of pages) for (const line of page ?? []) expect([line, widthOf(line) <= 39, /^[A-Z0-9 !?'.,#+*:&<-]+$/.test(line), (page?.length ?? 0) <= 3]).toEqual([line, true, true, true])
+  const seen = (hour: number): (string | undefined)[] => Array.from({ length: 900 }, (_, i) => PASTIMES[pastimeFor({ ...newMood(NOBODY), day: dayAt(new Date(2027, 6, 21, hour)) }, [], luck(i)) ?? -1]?.name)
+  const isSign = (name?: string): boolean => name?.startsWith('Puts up a sign') === true
+  const [day, night] = [seen(20), seen(23)]
+  expect([day.filter(isSign).length > 150, day.filter(isSign).length < 400]).toEqual([true, true])
+  expect([day.some(name => name?.includes('GO TO BED')), night.some(name => name?.includes('GO TO BED'))]).toEqual([false, true])
+  // On a quiet day there is nothing to joke about.
+  expect(Array.from({ length: 300 }, (_, i) => PASTIMES[pastimeFor({ ...newMood(NOBODY), day: dayAt(new Date(2027, 6, 27, 20)) }, [], luck(i)) ?? -1]?.name).some(isSign)).toBe(false)
 })
 
 test('a festival in full dress, with a full house, stays inside and light enough to draw', MANY, () => {

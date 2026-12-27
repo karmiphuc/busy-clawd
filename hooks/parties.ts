@@ -2,6 +2,7 @@ import { art, digit, small } from './art'
 import type { Festival } from './festivals'
 import { during, him, IDLES, isIn, thing, wave } from './idles'
 import type { Pastime } from './idles'
+import { POSTS } from './signs'
 import { ease, hand, paint, pick, put, times } from './pixels'
 
 /**
@@ -473,4 +474,5 @@ export const PASTIMES: readonly Pastime[] = [
     // The first ones are for any day.
     return when === undefined || when.length === 0 ? rest : pastime
   }),
+  ...POSTS,
 ]

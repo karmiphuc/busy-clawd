@@ -6,8 +6,8 @@ import { isIn } from './idles'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Known, Plane, Reading, Show, Staged } from './mail'
 import { ownHat, worn } from './minis'
-import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, MINT, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
-import type { Look as Eyes, Part } from './pixels'
+import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LAP_WIDTH, layoutOf, LEFT, legs, LINE, MINT, onMini, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
+import type { Lap, Look as Eyes, Part } from './pixels'
 import { PASTIMES } from './parties'
 import { chew, munch, nibble } from './snacks'
 import type { Snack } from './snacks'
@@ -487,6 +487,50 @@ const AT_COMPUTER: readonly [Draw, ...Draw[]] = [
     hand(38, (tap === 1 ? 38 : 41) + (low?.[1] ?? 0))
   },
 ]
+/** What is on the back of his laptop, for what he does behind it: a prompt, a line being written, code, a page, a globe, a bar for each of his crew. */
+const LIDS: Readonly<Record<ScreenAct | 'letter', readonly [string, readonly string[], readonly string[]]>> = {
+  command: [INK, ['#......', '.#.....', '..#....', '.#.....', '#..###.'], ['#......', '.#.....', '..#....', '.#.....', '#......']],
+  reply: [BLUE, ['#######', '.......', '####...', '.......', '###....'], ['#######', '.......', '#######', '.......', '######.']],
+  code: [GREEN, ['..#.#..', '.#...#.', '#.....#', '.#...#.', '..#.#..'], ['..#.#..', '.#.#.#.', '#..#..#', '.#.#.#.', '..#.#..']],
+  read: [GRAY, ['##...##', '#.###.#', '#..#..#', '#..#..#', '#######'], ['##..##.', '#.##..#', '#..#..#', '#..#..#', '#######']],
+  web: [BLUE, ['.#####.', '#..#..#', '#######', '#..#..#', '.#####.'], ['.#####.', '#.#...#', '#######', '#.#...#', '.#####.']],
+  team: [CLAY, ['####...', '.......', '#####..', '.......', '##.....'], ['#####..', '.......', '######.', '.......', '###....']],
+  stuck: [RED, ['...#...', '...#...', '...#...', '.......', '...#...'], ['.......', '.......', '.......', '.......', '.......']],
+  letter: [PAPER, ['#######', '#.###.#', '##.#.##', '###.###', '#######'], ['#######', '#.###.#', '##.#.##', '###.###', '#######']],
+}
+const onLid = (what: ScreenAct | 'letter', t: number): void => {
+  const [color, ...turns] = LIDS[what]
+  if (what === 'letter') r(18, 34, 9, 7, GRAY)
+  ;(turns[Math.floor(t / 6) % 2] ?? turns[0]).forEach((row, j) => {
+    for (const run of row.matchAll(/#+/g)) r(19 + run.index, 35 + j, run[0].length, 1, color)
+  })
+}
+/** In a narrow window: down on the floor with his legs out, and the laptop on his lap. All that shows of his work is on its back. */
+const onLap = (pose: Pose, what: ScreenAct | 'letter' | undefined): void => {
+  const tap = tapOf(pose)
+  const down = tap === 1 ? 1 : 0
+  const { lift = 0, low } = pose
+  const look = pose.hands === 'still' || pose.hands === 'try' ? 0 : pick([0, 1, 1, 0], Math.floor(pose.t / 9))
+  paint.lid = 32
+  body(10, 20 + down, 14)
+  delete paint.lid
+  watch(15 + look, 24 + down, pose)
+  within(-20, 32, 60, 48, () => r(10, 32, 24, 13, CLAY))
+  r(8, 32, 28, 11, PALE)
+  if (what === undefined) {
+    put(20, 35, 4.5, 5.5, CLAY)
+    put(19.5, 35.5, 5.5, 4.5, CLAY)
+    stamp(20, 35.5, SPARK, { '#': PAPER })
+  } else onLid(what, pose.t)
+  r(8, 43, 28, 1, GRAY)
+  // His thighs under it, and his feet.
+  r(7, 44, 12, 4, CLAY)
+  r(25, 44, 12, 4, CLAY)
+  r(5, 43, 4, 5, HAND)
+  r(35, 43, 4, 5, HAND)
+  hand(4 + lift * 0.8, (tap === 0 ? 37 : 39) - lift * 2.6 + (low?.[0] ?? 0))
+  hand(36, (tap === 1 ? 37 : 39) + (low?.[1] ?? 0))
+}
 type Draw = (pose: Pose) => void
 /** Where the top of his head is at each computer, for his thought to sit above. */
 const HEADS: readonly [number, ...number[]] = [27, 20, 23, 28, 20]
@@ -554,14 +598,14 @@ const MOST_KEPT = 60
  * One helper, half his size, right up against a little laptop. With nothing on it has a hat in the color of its bar. Once
  * it is dressed, its laptop has that color instead, whatever it wears.
  */
-const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPeckish = false): void => {
+const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPeckish = false, isLap = false): void => {
   const { id, age, cut, drop: down = 0, stride = 0, isBlinking, reads } = helper
   const leaving = cut === undefined && reads === undefined ? helper.leaving : undefined
   const { ey, isNodding } = reads === undefined ? { ey: 0, isNodding: false } : attends(reads)
   const holds = reads !== undefined && isHolding(reads)
   paint.origin = left + INSET
   paint.drop = down
-  if (isCut(helper)) return gaveOut(helper.leaving ?? 0, cut === 'failed', color, isBlinking === true, on)
+  if (isCut(helper) && !isLap) return gaveOut(helper.leaving ?? 0, cut === 'failed', color, isBlinking === true, on)
   // Each keeps its own rhythm.
   const t = age + id * 13
   const isDone = leaving !== undefined
@@ -569,12 +613,14 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPe
   const { up, squash } = jumpAt(leaving ?? 0, 4)
   const give = Math.round(squash)
   const top = 37 + (isDown || isNodding ? 1 : 0) + give
-  r(17, 32, 16, 13, on === undefined ? GRAY : color)
-  littleScreen(18, 33, id % 3, t)
-  if (reads?.how === 'face') hisFace(18, 33, reads)
-  if (holds) heldPage(reads)
-  r(14, 45, 20, 2, PALE)
-  r(14, 47, 20, 1, GRAY)
+  if (!isLap) {
+    r(17, 32, 16, 13, on === undefined ? GRAY : color)
+    littleScreen(18, 33, id % 3, t)
+    if (reads?.how === 'face') hisFace(18, 33, reads)
+    if (holds) heldPage(reads)
+    r(14, 45, 20, 2, PALE)
+    r(14, 47, 20, 1, GRAY)
+  }
   // Three tiny sparks off the top of its hop, gone almost at once.
   if (isDone && leaving >= SPARKS[0] && leaving < SPARKS[1] - 1) {
     const u = (leaving - SPARKS[0]) / (SPARKS[1] - 1 - SPARKS[0])
@@ -585,7 +631,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPe
   // At work with nothing else going on, it looks just as it did the last time its key was there.
   const isPlain = !isDone && reads === undefined && cut === undefined && down === 0 && stride === 0 && clicked.mini === undefined && paint.window === undefined
   const kept = drawings.get(on ?? PLAIN) ?? new Map<string, readonly Part[]>()
-  const key = `${left} ${color} ${isDown} ${isBlinking}`
+  const key = `${left} ${color} ${isDown} ${isBlinking} ${isLap}`
   const before = isPlain ? kept.get(key) : undefined
   const { length: from } = paint.parts
   if (before !== undefined) {
@@ -620,6 +666,18 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPe
     r(13, grip, 2, 2, HAND)
     on?.arm(13, grip, true)
   })
+  if (isLap) {
+    // On its lap, in the color of its bar. One whose work came to nothing has a dark one, with a cross if it failed.
+    paint.drop = down
+    r(2, 42, 10, 4, cut === undefined ? color : INK)
+    if (cut === undefined) r(6, 43, 2, 2, PAPER)
+    else if (cut === 'failed') [[5, 42.5], [8, 42.5], [6, 43.5], [7, 43.5], [5, 44.5], [8, 44.5]].forEach(([x = 0, y = 0]) => put(x, y, 1, 1, RED))
+    r(1, 46, 12, 1, GRAY)
+    r(1, 47, 3, 1, HAND)
+    r(10, 47, 3, 1, HAND)
+    if (!isDone) r(0, isDown ? 42 : 44, 2, 2, HAND)
+    paint.drop = down - up
+  }
   Object.assign(clicked, { arm: [...arm, ...hold], sew: (by: number) => on?.side(13, rightAt + 2 - by, top + 5, true), face: on?.face })
   if (clicked.mini?.(id) === true) return
   on?.face(4, top + 2 + (isDone || isNodding ? 0 : ey))
@@ -646,6 +704,16 @@ export type Idle = { which: number; t: number; into?: number }
 export type Crew = { helpers: readonly Helper[]; room: number }
 /** From a helper's place to where the terminal's art counts from, so that it stands in the middle of it. */
 const BESIDE = -55
+/** Leaves out what is off either side, such as a helper he has left no room for. */
+const cropped = (parts: readonly Part[], wide: number): Part[] =>
+  parts.flatMap((part): Part[] => {
+    const [x, y, w, h, color] = part
+    if (x >= 0 && x + w <= wide) return [part]
+    const from = Math.max(0, x)
+    const across = Math.min(wide, x + w) - from
+
+    return across > 0 ? [[from, y, across, h, color]] : []
+  })
 const ALONE: Crew = { helpers: [], room: 0 }
 
 /** Where he is between one thing and the next. Left out, he is right in the middle of the one he is at. */
@@ -672,6 +740,9 @@ export type Between = {
   planes?: readonly Plane[]
   /** What he has on. */
   outfit?: Look
+  /** There when nobody has a desk, and whether there is a letter on his laptop. */
+  lap?: Lap | undefined
+  hasLetter?: boolean
   /** How he is turning up, and how many frames into it he is. */
   arriving?: { which: number; t: number } | undefined
   /** What he keeps going with while he works: how much of it is there, from 0 to 1, and for how long. His minis may be peckish too. */
@@ -688,13 +759,19 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   paint.isBlinking = isBlinking
   paint.parts = []
   const { helpers, room } = crew
-  const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [] } = between
-  const his = room * HELPER_WIDTH
-  helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), between.isPeckish))
+  const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [], lap } = between
+  const { his, ends, apart, wide } = layoutOf(room, lap)
+  helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(ends - (helper.place + 1) * apart, helper, knownBy(crew, helper.id), between.isPeckish, lap !== undefined))
   // As with a helper, there may be no room for it any more.
   if (between.beside !== undefined && between.beside.place < room) {
-    paint.origin = his - (between.beside.place + 1) * HELPER_WIDTH + BESIDE
-    leftOn(between.beside)
+    const { beside } = between
+    paint.origin = ends - (beside.place + 1) * apart
+    // Half as big where there is half as much room.
+    if (lap !== undefined) onMini((LAP_WIDTH - 10) / 2 - 31.5, 24, () => leftOn(beside))
+    else {
+      paint.origin += BESIDE
+      leftOn(beside)
+    }
   }
   paint.origin = his + LEFT
   paint.drop = down
@@ -727,9 +804,12 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
 
   const thoughtAt = (beat: number, at: number, size: number): void => thought(computer === HOPPER && isFromRight(beat) ? 8 : 0, pick(HEADS, computer), at, size)
 
+  /** At his computer, or with one on his lap. Thinking, he has nothing on the back of it but the spark. */
+  const work = (pose: Pose): void =>
+    lap === undefined ? pick(AT_COMPUTER, computer)(pose) : onLap(pose, between.hasLetter === true ? 'letter' : isScreenAct(scene) && off === 0 ? scene : scene === 'lost' ? 'stuck' : undefined)
   if (scene === 'think' || scene === 'pause' || scene === 'lost') {
     const beat = hisBeat ?? 0
-    pick(AT_COMPUTER, computer)({
+    work({
       t,
       beat,
       hands: 'still',
@@ -744,7 +824,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
     const tries = scene === 'stuck' ? trying(t, shown?.t ?? t, leaving) : undefined
     paint.lean = tries?.lean ?? 0
     paint.shrug = tries?.shrug ?? 0
-    pick(AT_COMPUTER, computer)({
+    work({
       t,
       beat: hisBeat ?? t,
       hands: isResting ? 'still' : handsFor(scene),
@@ -818,5 +898,5 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
     within(0, 0, his + WIDTH, HEIGHT, () => planes.forEach(plane => flying(plane, plane.place ?? helpers.find(({ id }) => id === plane.to)?.place ?? 0, room)))
   }
 
-  return paint.parts
+  return lap === undefined ? paint.parts : cropped(paint.parts, wide)
 }

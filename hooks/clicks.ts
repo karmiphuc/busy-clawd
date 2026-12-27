@@ -4,7 +4,8 @@ import { PASTIMES } from './parties'
 import { FRAMES_PER_TICK, hasMoment, timeOf, wake } from './motion'
 import type { Live } from './motion'
 import { CLAY, clicked, dressed, eyes, HAND, HEIGHT, INK, LEFT, LINE, paint, put } from './pixels'
-import { frame, HELPER_WIDTH, isScreenAct, PER_COLUMN, PER_ROW } from './scenes'
+import { layoutOf } from './pixels'
+import { frame, isScreenAct, PER_COLUMN, PER_ROW } from './scenes'
 import type { Idle, Part, Scene } from './scenes'
 
 /**
@@ -137,11 +138,11 @@ export const press = (live: Live, room: number, event: ClientPointerEvent, draw:
   const x = (event.fine?.x ?? event.x + 0.5) * PER_COLUMN
   const y = (event.fine?.y ?? event.y + 0.5) * PER_ROW
   if (!parts.some(([left, top, w, h]) => x >= left && x < left + w && y >= top && y < top + h)) return
-  const his = room * HELPER_WIDTH
+  const { his: left, ends: his, apart } = layoutOf(room, live.lap)
   if (event.button === 'right') return x >= his ? open() : undefined
-  if (x >= his) return greetHim(live, parts, his)
+  if (x >= his) return greetHim(live, parts, left)
   // The nearest to him comes first, wherever each has walked to.
-  const helper = live.helpers.find(({ place, isHidden }) => isHidden !== true && x >= his - (place + 1) * HELPER_WIDTH)
+  const helper = live.helpers.find(({ place, isHidden }) => isHidden !== true && x >= his - (place + 1) * apart)
   if (helper !== undefined) greetMini(live, helper)
 }
 
