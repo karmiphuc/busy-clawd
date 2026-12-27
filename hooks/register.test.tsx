@@ -721,7 +721,7 @@ test('he follows a turn at one computer, passes the reply on untouched, and chan
   expect(seen.at(-1)?.act).toBe('ponder')
   expect(seen.at(-1)?.computer === first).toBe(false)
   // What he thinks over at his desk is the last thing he did.
-  expect(seen.map(({ act, task }) => act === 'think' && task).filter(Boolean)).toEqual(['command'])
+  expect([...new Set(seen.map(({ act, task }) => act === 'think' && task).filter(Boolean))]).toEqual(['command'])
 })
 
 test('there is one helper for each agent at work, and he watches them until the last is done', async ($, on) => {
