@@ -710,6 +710,7 @@ test('he follows a turn at one computer, passes the reply on untouched, and chan
   await $.tool.call({ tool: 'Bash', command: 'ls' })
   // A helper's own work isn't his to act out.
   for await (const piece of $.turn.step({ turnId: 'h', index: 0, model: 'm', messageCount: 1, agentId: 'h' })) void piece
+  await $.turn.complete({ turnId: 'h', agentId: 'h', ...ended })
   await $.turn.complete({ turnId: 't1', ...ended })
 
   expect(seen.map(({ act }) => act).filter((act, i, all) => act !== all[i - 1])).toEqual(['ponder', 'reply', 'code', 'command', 'think', 'done'])
