@@ -364,7 +364,7 @@ export function hangWardrobe(on: On): void {
         <Button
           key={`who-${one}`}
           plain
-          label={`${titleOf(one)}, ${namesOf(wears).join(', ') || 'nothing on'}${one === who ? ', being dressed' : ''}`}
+          label={`${titleOf(one)}, ${namesOf(wears).join(', ') || (isAuto ? 'chooses for himself' : 'nothing on')}${one === who ? ', being dressed' : ''}`}
           onPress={show({ who: one })}
         >
           <Box flexDirection="column" alignItems="center">
