@@ -544,6 +544,12 @@ const littleScreen = (x: number, y: number, kind: number, t: number): void => {
     r(x + 1 + indent, y + 1 + j * 2.5, typed, 1, color)
   })
 }
+/** Tenths of a second a helper's key stays down, and up: as long as it is between two drawings of a crew, so that each shows. */
+const KEY = 3
+/** Drawings of helpers at work, by what they wear. Each is only ever drawn a few ways, and what they wear is most of it. */
+const drawings = new WeakMap<object, Map<string, readonly Part[]>>()
+const PLAIN = {}
+const MOST_KEPT = 60
 /**
  * One helper, half his size, right up against a little laptop. With nothing on it has a hat in the color of its bar. Once
  * it is dressed, its laptop has that color instead, whatever it wears.
@@ -559,7 +565,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPe
   // Each keeps its own rhythm.
   const t = age + id * 13
   const isDone = leaving !== undefined
-  const isDown = !isDone && reads === undefined && t % 26 < 19 && Math.floor(t / 2) % 2 === 1
+  const isDown = !isDone && reads === undefined && t % 26 < 19 && Math.floor(t / KEY) % 2 === 1
   const { up, squash } = jumpAt(leaving ?? 0, 4)
   const give = Math.round(squash)
   const top = 37 + (isDown || isNodding ? 1 : 0) + give
@@ -575,6 +581,17 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPe
     const spread = 1 - (1 - u) ** 2
     const size = u > 0.6 ? 0.5 : 1
     ;([[-6, -4], [0, -7], [6, -4]] as const).forEach(([dx, dy]) => put(7 + Math.round(dx * spread * 2) / 2, 30 + Math.round(dy * spread * 2) / 2, size, size, GOLD))
+  }
+  // At work with nothing else going on, it looks just as it did the last time its key was there.
+  const isPlain = !isDone && reads === undefined && cut === undefined && down === 0 && stride === 0 && clicked.mini === undefined && paint.window === undefined
+  const kept = drawings.get(on ?? PLAIN) ?? new Map<string, readonly Part[]>()
+  const key = `${left} ${color} ${isDown} ${isBlinking}`
+  const before = isPlain ? kept.get(key) : undefined
+  const { length: from } = paint.parts
+  if (before !== undefined) {
+    paint.parts.push(...before)
+    if (isPeckish) nibble(id, age, top)
+    return
   }
   // Only the helper jumps, not its laptop.
   paint.drop = down - up
@@ -614,6 +631,11 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPe
     } else if (isBlinking === true || isNodding) r(q - 1, top + 3, 2, 1, INK)
     else r(q, top + 2 + ey, 1, 2, INK)
   })
+  if (isPlain) {
+    if (kept.size >= MOST_KEPT) kept.clear()
+    kept.set(key, paint.parts.slice(from))
+    drawings.set(on ?? PLAIN, kept)
+  }
   if (isPeckish && !isDone && reads === undefined) nibble(id, age, top)
 }
 export const isScreenAct = (scene: Scene): scene is ScreenAct => Object.hasOwn(SCREENS, scene)
@@ -622,6 +644,8 @@ export const isScreenAct = (scene: Scene): scene is ScreenAct => Object.hasOwn(S
 export type Idle = { which: number; t: number; into?: number }
 /** Every agent at work, and how many of them there is room for beside him. */
 export type Crew = { helpers: readonly Helper[]; room: number }
+/** From a helper's place to where the terminal's art counts from, so that it stands in the middle of it. */
+const BESIDE = -55
 const ALONE: Crew = { helpers: [], room: 0 }
 
 /** Where he is between one thing and the next. Left out, he is right in the middle of the one he is at. */
@@ -640,6 +664,8 @@ export type Between = {
   cocoa?: number
   /** The little terminal beside him, and the laptop he presses batches on. */
   leftOn?: LeftOn | undefined
+  /** The same terminal in a helper's place, while he is at his desk. */
+  beside?: (LeftOn & { place: number }) | undefined
   press?: Press | undefined
   /** The message he is at, which plays over it all, and the planes in the air. */
   show?: Show | undefined
@@ -665,6 +691,10 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [] } = between
   const his = room * HELPER_WIDTH
   helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), between.isPeckish))
+  if (between.beside !== undefined) {
+    paint.origin = his - (between.beside.place + 1) * HELPER_WIDTH + BESIDE
+    leftOn(between.beside)
+  }
   paint.origin = his + LEFT
   paint.drop = down
   dress(between.outfit, between.cap)

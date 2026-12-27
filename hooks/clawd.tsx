@@ -2,7 +2,7 @@ import type { ClientModule } from 'claude-code'
 
 import type { Doing, Everyone } from '../types'
 import { greet, isGreeting, press, step, typing } from './clicks'
-import { begin, betweenOf, dropOf, FRAME_MS, FRAMES_PER_TICK, hear, idleOf, isMoving, move, putsOffArriving, stillOf, tick, timekeeper, timeOf } from './motion'
+import { begin, betweenOf, dropOf, FRAME_MS, FRAMES_PER_TICK, CALM, hear, idleOf, move, paceOf, putsOffArriving, stillOf, tick, timekeeper, timeOf } from './motion'
 import type { Live } from './motion'
 import { deliver } from './post'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
@@ -23,7 +23,17 @@ const draw = (live: Live, mood: Mood, room: number, isStill: boolean): Part[] =>
 }
 
 /** Each drawn Clawd's own progress, kept beside its surface because a surface's state is read-only. */
-const lives = new WeakMap<object, { live: Live; mood: Mood; room: number }>()
+type Mine = { live: Live; mood: Mood; room: number; pace: () => void }
+const lives = new WeakMap<object, Mine>()
+/** How long nobody has to be looking, in milliseconds, before he is drawn less often: he may well be in sight beside another window. */
+const UNSEEN_AFTER = 60_000
+
+/** Whether nothing was drawn differently. Most pieces of a crew are the very same as before, and most changes come early. */
+const isSame = (one: readonly Part[], other: readonly Part[] | undefined): boolean =>
+  other !== undefined && one.length === other.length && one.every((part, i) => part === other[i] || part.every((value, j) => value === other[i]?.[j]))
+/** Whether he only stands there by himself, so that nothing but a blink or other clothes could make any difference. */
+const isStanding = ({ scene, idle, swap, arriving, helpers, leftOn, cap, show, planes, aloft }: Live): boolean =>
+  scene === 'idle' && idle === undefined && swap === undefined && arriving === undefined && helpers.length === 0 && leftOn === undefined && cap === 0 && show === undefined && planes.length === 0 && aloft === 0
 
 /** What was last drawn, and for how many helpers there was room then. */
 type Drawn = { parts: Part[]; room: number }
@@ -34,7 +44,7 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, isAu
   let mine = lives.get(surface)
 
   if (mine === undefined) {
-    const fresh = { live: begin(doing, everyone, arrives), mood: newMood(everyone), room }
+    const fresh: Mine = { live: begin(doing, everyone, arrives), mood: newMood(everyone), room, pace: () => undefined }
     const { live, mood } = fresh
     picks(live, mood, everyone, isAuto)
     // The first time he is simply dressed already, and so are his minis.
@@ -42,41 +52,72 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, isAu
     live.helpers.forEach(helper => { helper.wears = live.wants.minis[helper.look] ?? helper.wears })
     mine = fresh
     lives.set(surface, fresh)
-    let drawn = ''
+    let drawn: Part[] | undefined
+    /** How he was last seen just standing there: what he had on, and whether his eyes were shut. */
+    let stood: { outfit: Live['outfit']; isShut: boolean } | undefined
     let frames = 0
-    const isOnTime = timekeeper(performance.now())
-    surface.every(FRAME_MS, () => {
-      const isLate = !isOnTime(performance.now())
-      if (isLate && putsOffArriving(live)) return
+    let many = 0
+    let seenAt = performance.now()
+    let stop = (): void => undefined
+    const isOnTime = timekeeper(seenAt)
+    /** Whether someone answers a click, or his snack is on its way in or out. */
+    const isBusy = (): boolean => isGreeting(live) || (mood.by > 0 && mood.by < 1)
+    const isLively = (): boolean => paceOf(live, fresh.room, isBusy(), false) === 1
+    const oneFrame = (isStill: boolean): void => {
       frames = (frames + 1) % FRAMES_PER_TICK
-      const isStill = surface.isMotionReduced
-      // He only passes the time while there is someone to see it, and motion is welcome.
-      if (frames === 0) feel(live, mood, isStill)
-      if (frames === 0) tick(live, surface.isWindowFocused && !isStill)
+      // Between two ticks nothing goes on but moving about.
+      if (frames !== 0 && many >= CALM) return
+      if (frames === 0) {
+        // He only passes the time while there is someone to see it, and motion is welcome.
+        feel(live, mood, isStill)
+        tick(live, surface.isWindowFocused && !isStill)
+      }
       deliver(live, fresh.room, isStill)
       move(live, fresh.room, isStill)
       step(live, isStill)
       nibbles(live, mood, isStill)
+    }
+    const wake = (): void => {
+      const now = performance.now()
+      if (surface.isWindowFocused) seenAt = now
+      const isLate = !isOnTime(now, many * FRAME_MS)
+      if (isLate && putsOffArriving(live)) return
+      const isStill = surface.isMotionReduced
+      oneFrame(isStill)
+      // As soon as something gets going, the rest of it is for the next drawings.
+      for (let i = 1; i < many && !isLively(); i++) oneFrame(isStill)
+      fresh.pace()
       if (isLate) return
-      // Between ticks there is only something new to draw while someone is on the move.
-      if (frames !== 0 && !isMoving(live) && !isGreeting(live)) return
+      const isShut = !isStill && live.lids.shut > 0
+      const stands = isStanding(live) && !isGreeting(live) && mood.by === 0
+      if (stands && stood?.outfit === live.outfit && stood.isShut === isShut) return
+      stood = stands ? { outfit: live.outfit, isShut } : undefined
       const parts = draw(live, mood, fresh.room, isStill)
-      const key = JSON.stringify(parts)
-
-      if (key !== drawn) {
-        drawn = key
-        surface.setState({ parts, room: fresh.room })
-      }
+      if (isSame(parts, drawn)) return
+      drawn = parts
+      surface.setState({ parts, room: fresh.room })
+    }
+    fresh.pace = () => {
+      const next = paceOf(live, fresh.room, isBusy(), performance.now() - seenAt > UNSEEN_AFTER)
+      if (next === many) return
+      stop()
+      many = next
+      stop = surface.every(next * FRAME_MS, wake)
+    }
+    fresh.pace()
+    surface.onPointer(event => {
+      press(live, fresh.room, event, () => draw(live, mood, fresh.room, surface.isMotionReduced), () => surface.post({ wardrobe: true }))
+      fresh.pace()
     })
-    surface.onPointer(event => press(live, fresh.room, event, () => draw(live, mood, fresh.room, surface.isMotionReduced), () => surface.post({ wardrobe: true })))
   } else {
     picks(mine.live, mine.mood, everyone, isAuto)
     hear(mine.live, doing)
+    mine.room = room
+    mine.pace()
   }
 
   // A resize moves his own left edge, so what was drawn for the old width is no use.
   const parts = surface.state?.room === room ? surface.state.parts : draw(mine.live, mine.mood, room, surface.isMotionReduced)
-  mine.room = room
   const width = WIDTH + room * HELPER_WIDTH
 
   return (

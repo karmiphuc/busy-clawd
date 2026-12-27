@@ -978,12 +978,11 @@ test('one terminal for however many commands still run, and the last to end says
   expect(shell()).toBe('stopped')
 })
 
-test('a command that is stopped, forgotten or not his own does not leave the terminal on', async ($, on) => {
+test('a command that is stopped or forgotten does not leave the terminal on', async ($, on) => {
   const { ask, runs, stops, clock, last } = session($, on)
   const shell = (): Shell | undefined => last()?.shell
   await ask()
-  // An agent's own command, and one that ends with the response anyway.
-  await runs('Bash', { backgroundTaskId: 'a1' }, 'a')
+  // One that ends with the response anyway.
   await runs('Bash', { backgroundTaskId: 'p1', backgroundEndsWithFinalResponse: true })
   // An agent in the background has its mini.
   await runs('Agent', { status: 'async_launched', agentId: 'a' })

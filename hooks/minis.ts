@@ -80,8 +80,16 @@ const SMALL_ACCESSORIES: Readonly<Record<string, SmallThing>> = {
 
 /** Something of this name, if there is any: what was kept or sent may come from another version. */
 const find = <T,>(list: Readonly<Record<string, T>>, key: string | undefined): T | undefined => (key !== undefined && Object.hasOwn(list, key) ? list[key] : undefined)
-/** What a mini wears for a look, or nothing at all if there is nothing in it. */
-export const worn = (look: Look = {}): Worn | undefined => {
+const looks = new WeakMap<Look, { worn: Worn | undefined }>()
+const BARE: Look = {}
+/** What a mini wears for a look, or nothing at all if there is nothing in it. Worked out once for each. */
+export const worn = (look: Look = BARE): Worn | undefined => {
+  const known = looks.get(look) ?? { worn: wear(look) }
+  looks.set(look, known)
+
+  return known.worn
+}
+const wear = (look: Look): Worn | undefined => {
   const [hatOf, smallHat] = [find(HATS, look.hat), find(SMALL_HATS, look.hat)]
   const [clothesOf, smallClothes] = [find(CLOTHES, look.clothes), find(SMALL_CLOTHES, look.clothes)]
   const [thing, smallThing] = [find(ACCESSORIES, look.accessory), find(SMALL_ACCESSORIES, look.accessory)]

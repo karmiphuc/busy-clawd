@@ -128,7 +128,9 @@ let isCompacted: boolean | undefined
 /** How full a window of it is when it has run out, in percent, give or take the rounding. */
 const FULL = 99
 
-/** His commands still running in the background, by id, and how the last of them went once none is. */
+/** The kinds of work that go on in the background without him, as the list at the end of a response has them. His agents he sees for himself. */
+const LEFT_RUNNING: ReadonlySet<string> = new Set(['shell', 'workflow', 'monitor'])
+/** His commands and workflows still running in the background, by id, and how the last of them went once none is. */
 const shells = new Set<string>()
 let shell: Shell | undefined
 /** Forgets a command that never said it was over, this long after it was last known to be running. */
@@ -207,6 +209,13 @@ const numberOf = (id: string): number => {
   numbers.set(id, number)
 
   return number
+}
+/** Takes in an agent that was at work before he was there to see it start, or that no list has, such as a workflow's. */
+const notice = ($: EngineInterface, id: string): void => {
+  if (heard.has(id)) return
+  hears(id)
+  join(id)
+  tell($)
 }
 const join = (id: string): void => {
   const number = numberOf(id)
@@ -334,6 +343,12 @@ function leaveRunning($: EngineInterface, ids: readonly string[]): void {
     ;[...shells].forEach(id => end($, id, 'stopped'))
   })
   tell($)
+}
+/** What a tool answers says whether it goes on in the background: a command by one name, and a workflow by another. */
+function leaveBehind($: EngineInterface, result: unknown): void {
+  const { backgroundTaskId, backgroundEndsWithFinalResponse, taskId, runId } = Object(result) as { [key: string]: unknown }
+  if (typeof backgroundTaskId === 'string' && backgroundEndsWithFinalResponse !== true) leaveRunning($, [backgroundTaskId])
+  else if (typeof taskId === 'string' && typeof runId === 'string') leaveRunning($, [taskId])
 }
 /** One of them is over. Only the last one shows how it went. */
 function end($: EngineInterface, id: string, how: Shell): void {
@@ -484,7 +499,7 @@ export const register: Register = on => {
   // Lists what still runs in the background at the end of a response, in case one was missed, or ended without a word.
   on('classic.Stop', ($, e, next) => {
     if (e.background_tasks !== undefined) {
-      const still = e.background_tasks.filter(({ type, status }) => type === 'shell' && (status === 'running' || status === 'pending')).map(({ id }) => id)
+      const still = e.background_tasks.filter(({ type, status }) => LEFT_RUNNING.has(type) && (status === 'running' || status === 'pending')).map(({ id }) => id)
       // The note that says how one ended may only come after this.
       const gone = [...shells].filter(id => !still.includes(id))
       if (gone.length > 0) $.clock.after(NOTED, () => gone.forEach(id => end($, id, 'stopped')))
@@ -538,6 +553,11 @@ export const register: Register = on => {
   // Watches the kind of each piece as it streams, never its words, and passes every piece on unchanged.
   on('turn.step', async function* ($, e, next) {
     const isHis = e.agentId === undefined
+    if (e.agentId !== undefined) {
+      notice($, e.agentId)
+      for await (const piece of next(e)) yield piece
+      return
+    }
     // Known already, unless he was reloaded partway through a response.
     if (isHis) {
       isInTurn = isAsking = true
@@ -554,8 +574,9 @@ export const register: Register = on => {
           const act = piece.kind === 'thinking' ? thinking() : piece.kind === 'text' ? 'reply' : piece.kind === 'tool' ? actForTool(piece.name) : undefined
           if (act !== undefined) {
             // Calling an agent starts with writing out what it should do, whoever else is at work already.
-            streaming = act === 'team' ? 'reply' : act
-            show($, streaming)
+            const now = act === 'team' ? 'reply' : act
+            // Most pieces only go on with the last one, and there is no news in that.
+            if (now !== streaming || now !== main) show($, (streaming = now))
             // One he doesn't follow counts as running until Claude goes on, in case it takes longer than the others.
             if (piece.kind === 'tool' && /^(Web|mcp__)/.test(piece.name) && !FOLLOWED.test(piece.name)) running.set(piece.id, act)
           }
@@ -576,6 +597,14 @@ export const register: Register = on => {
   on('tool.call', { tool: FOLLOWED }, async ($, e, next) => {
     const doing = e.agentId === undefined ? actForTool(e.tool) : undefined
 
+    if (e.agentId !== undefined) {
+      notice($, e.agentId)
+      // Its own work shows on its own laptop, but what it leaves running goes on without it.
+      const done = await next(e)
+      leaveBehind($, done.result)
+
+      return done
+    }
     if (doing === undefined) return next(e)
     running.set(e.tool_use_id, doing)
     // Waiting on an agent never comes before something he is doing himself.
@@ -584,8 +613,8 @@ export const register: Register = on => {
     try {
       const done = await next(e)
       // All that is looked at in what a tool answers: whether it is still running in the background, or was stopped there.
-      const { backgroundTaskId, backgroundEndsWithFinalResponse, task_id } = Object(done.result) as { [key: string]: unknown }
-      if (typeof backgroundTaskId === 'string' && backgroundEndsWithFinalResponse !== true) leaveRunning($, [backgroundTaskId])
+      const { task_id } = Object(done.result) as { [key: string]: unknown }
+      leaveBehind($, done.result)
       if (e.tool === 'TaskStop' && typeof task_id === 'string') end($, task_id, 'stopped')
       if (e.tool === TO_SESSION && done.deny === undefined && done.isError !== true && !NOT_THERE.test(done.text ?? '')) post($, 'out')
 
