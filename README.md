@@ -146,7 +146,7 @@ His hours are at the top of `hooks/auto.ts`.
 
 <p align="center"><img src="docs/wardrobe.png" width="560" alt="The wardrobe: Clawd and his minis as pirates, and under them a row of tabs and all the teams"></p>
 
-- **Teams** dress all six of them at once: a pirate captain with his sailors, Dr Clawd with his nurses, a queen bee with her workers. There are 29.
+- **Teams** dress all six of them at once: a pirate captain with his sailors, Dr Clawd with his nurses, a queen bee with her workers. There are 30.
 - **Sets** are one team member's whole outfit, for whoever you pick at the top.
 - **Hats, clothes and accessories:** about 150 of them, one of each kind at a time, for him or for any mini. Click something again to take it off.
 - **Favourites:** put a look together, press the star, and it is one click away.
@@ -159,7 +159,7 @@ They keep it on in all your sessions, and after a restart.
 - **He hides while Claude asks you something**, because the app hides that spot.
 - **He is only there while a session is running.** The app pauses sessions you leave idle, sooner when memory is low or many are open, and then takes every mod's drawing away. He is back with your next message, and climbs, drops or springs back into place.
 - **He keeps up:** he finishes the movement he is in before the next thing, within about half a second.
-- **Narrow windows** show fewer minis, and **reduced motion** keeps him still.
+- **Narrow windows** put everyone’s laptop on their laps, and **reduced motion** keeps him still.
 - He needs Claude Code 2.1.334 or newer. On an older one he just doesn't appear. Before 2.1.337 his wardrobe is a plain list, without pictures.
 - Made and tested on Windows 11 with Claude Code 2.1.358. He is sharpest at 150% display scaling.
 
@@ -167,7 +167,7 @@ They keep it on in all your sessions, and after a restart.
 <summary><b>The small print</b></summary>
 
 - **Subagents:** he carries on with his own work beside them. While he only waits, his screen has a bar for each one, up to about 15.
-- **Messages** to a subagent play for about three seconds, and then his work goes on from where it was. A letter is read for as long as Claude thinks, and for a second at least: one from another session by him, and one to another session by the Clawd on his screen. About a second after that his work is back. Only a message that went through is shown, and he puts it away early if something else comes up before a letter has changed hands, or if you interrupt. If several letters come at once, one is shown, and none while he is out of usage or compacting. If there is no room to see a mini, its face on his screen has to do.
+- **Messages** to a subagent play for about three seconds, and then his work goes on from where it was. A letter is read for as long as Claude thinks, and for a second at least: one from another session by him, and one to another session by the Clawd on his screen. About a second after that his work is back. Only a message that went through is shown, and he puts it away early if something else comes up before a letter has changed hands, or if you interrupt. If several letters come at once, one is shown, and none while he is out of usage or compacting.
 - **No connection** shows from the second failed try in a row, or eight seconds after a single one. If Claude Code gives up, he stays at his desk for half a minute, as he does when you interrupt.
 - **The nightcap** is only for a usage window of your account that is full. A limit that Claude Code doesn't report as a full window, such as one for a single model, looks like an interruption.
 - **While he works** the small terminal stands in the first free place beside him, to the left of his subagents.

@@ -6,6 +6,7 @@ import { greet, step, typing } from './clicks'
 import { begin, betweenOf, dropOf, hear, idleOf, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { deliver } from './post'
+import { LAP_WIDTH } from './pixels'
 import { frame, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
 
@@ -247,15 +248,18 @@ test('when the window changes width he is where he belongs at once, and stays th
   const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' }))
   await ui.advance(1000)
   const seen: unknown[] = []
-  for (const [floatColumns, room] of [[90, 1], [150, 5], [100, 3]] as const) {
+  // How much wider than he is it is drawn: three with a laptop on their laps, and then five and three desks.
+  const extras = [3 * LAP_WIDTH, 5 * HELPER_WIDTH, 3 * HELPER_WIDTH] as const
+  for (const [i, floatColumns] of [90, 150, 100].entries()) {
+    const extra = extras[i] ?? 0
     await ui.redraw(beside(floatColumns).props as never)
     // The app measures the new region and has him drawn once more, before his next tick.
-    await ui.resize({ columns: Math.floor((WIDTH + room * HELPER_WIDTH) / PER_COLUMN), rows: 4 })
+    await ui.resize({ columns: Math.floor((WIDTH + extra) / PER_COLUMN), rows: 4 })
     const parts = await drawn()
-    seen.push([room, bodyOf(parts)?.[0], parts.every(([x, , w]) => x + w <= WIDTH + room * HELPER_WIDTH)])
+    seen.push([extra, bodyOf(parts)?.[0], parts.every(([x, , w]) => x + w <= WIDTH + extra)])
     await ui.advance(500)
   }
-  expect(seen).toEqual([1, 5, 3].map(room => [room, room * HELPER_WIDTH + 24, true]))
+  expect(seen).toEqual(extras.map(extra => [extra, extra + 24, true]))
   await ui.unmount()
 })
 
