@@ -25,6 +25,8 @@ const TOOLS = ['Bash', 'PowerShell', 'Read', 'Edit', 'Write', 'WebSearch', 'WebF
 const REASONS = ['answer', 'answer', 'answer', 'aborted', 'error', 'refusal'] as const
 const ERRORS = ['rate_limit', 'overloaded', 'server_error', 'unknown', 'billing_error']
 
+let ids = 0
+
 const world = (random: () => number, isMessy: boolean) => {
   const hooks = new Map<string, Hook>()
   let follows: { tool: RegExp } | undefined
@@ -113,6 +115,8 @@ const world = (random: () => number, isMessy: boolean) => {
 
   return {
     $, raise, pick, random, agents, wrong, trace, hooks,
+    stranger: `zz${++ids}`,
+    isFollowed: (tool: string) => follows?.tool.test(tool) === true,
     crew: () => kept.get('crew')?.value as Doing | undefined,
     stage: () => kept.get('stage')?.value as Stage | undefined,
     timers: () => waits.length,
@@ -135,7 +139,6 @@ const world = (random: () => number, isMessy: boolean) => {
 }
 
 const RESTING = ['idle', 'done', 'pause', 'lost', 'spent']
-let ids = 0
 /** One response of the main conversation, with everything that may go on meanwhile. */
 const respond = async (now: ReturnType<typeof world>, shells: Set<string>, check: (when: string) => void): Promise<void> => {
   const { raise, pick, random, agents, hooks, $, wrong, trace } = now
@@ -222,7 +225,10 @@ const respond = async (now: ReturnType<typeof world>, shells: Set<string>, check
         const isBehind = (tool === 'Bash' || tool === 'PowerShell') && random() < 0.3
         const shell = `b${ids}`
         const answer = pick<object>([{ result: isBehind ? { backgroundTaskId: shell } : pick([{}, null, undefined, 'x', 3, []]) }, ...(isBehind ? [] : [{ deny: 'no' }, { isError: true, result: 'x' }])])
-        await raise('tool.call', { tool, tool_use_id: id, ...(random() < 0.1 && !isBehind && { agentId: 'zz' }) }, async () => {
+        // Now and then it is that of an agent he never saw start, which is at work for all that.
+        const agentId = random() < 0.1 && !isBehind ? now.stranger : undefined
+        if (agentId !== undefined && now.isFollowed(tool) && !agents.has(agentId)) agents.set(agentId, 'running')
+        await raise('tool.call', { tool, tool_use_id: id, ...(agentId !== undefined && { agentId }) }, async () => {
           await settle(Math.floor(random() * 200))
           return answer
         }, random() < 0.05 && !isBehind ? new Error('no') : undefined)
@@ -298,7 +304,8 @@ for (const isMessy of [false, true]) {
         const named = new Map(crew.helpers.map(id => [id, crew.looks?.find(one => one.id === id)?.look ?? -1]))
         named.forEach((look, id) => {
           if (!Number.isInteger(look) || look < 0 || look > 4) fail(`no look for ${id} (${when})`)
-          if (looks.has(id) && looks.get(id) !== look) fail(`${id} goes by another look (${when})`)
+          // With more of them than looks, one that ends and is woken at the same moment may find its own taken.
+          if (named.size <= 5 && looks.size <= 5 && looks.has(id) && looks.get(id) !== look) fail(`${id} goes by another look (${when})`)
           if (named.size <= 5 && !known.has(id) && [...named].some(([other, its]) => other !== id && its === look)) fail(`${id} comes in the look of another (${when})`)
         })
         looks = named

@@ -210,11 +210,15 @@ const numberOf = (id: string): number => {
 
   return number
 }
+/** Those of them that nothing but their own work has told him of. */
+const noticed = new Set<string>()
 /** Takes in an agent that was at work before he was there to see it start, or that no list has, such as a workflow's. */
 const notice = ($: EngineInterface, id: string): void => {
-  if (heard.has(id)) return
+  // One that has a number was there before, and only its own next turn brings it back: this may be late news of the last one.
+  if (numbers.has(id)) return
   hears(id)
   join(id)
+  noticed.add(id)
   tell($)
 }
 const join = (id: string): void => {
@@ -230,6 +234,7 @@ const join = (id: string): void => {
   else if (main === 'ponder') main = 'think'
 }
 const leave = ($: EngineInterface, id: string, how?: Cut): void => {
+  noticed.delete(id)
   if (!working.delete(id)) return
   linger($, numbers.get(id) ?? 0, how === undefined ? LEAVES : GIVES_OUT)
   if (how !== undefined) cut.set(numbers.get(id) ?? 0, how)
@@ -255,6 +260,7 @@ async function recount($: EngineInterface): Promise<void> {
 function startOver($: EngineInterface): void {
   running.clear()
   working.clear()
+  noticed.clear()
   ;[...lingering.keys()].forEach(stopLingering)
   heard.clear()
   cut.clear()
@@ -504,6 +510,11 @@ export const register: Register = on => {
       const gone = [...shells].filter(id => !still.includes(id))
       if (gone.length > 0) $.clock.after(NOTED, () => gone.forEach(id => end($, id, 'stopped')))
       leaveRunning($, still)
+      // With only commands left there is no agent at work, and one he never saw start may have ended unseen as well.
+      if (noticed.size > 0 && e.background_tasks.every(({ type }) => type === 'shell' || type === 'monitor')) {
+        ;[...noticed].forEach(id => leave($, id))
+        tell($)
+      }
     }
 
     return next(e)

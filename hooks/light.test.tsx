@@ -69,6 +69,8 @@ test('a job in the background shows beside him while he works, moves up for a he
   hear(live, at('command', { shell: 'running', helpers: [0] }))
   play(live, 3, 30)
   expect(screens(draw(live, 3))).toEqual([first - HELPER_WIDTH])
+  // The window has just been made smaller, and nothing sticks out of it.
+  expect(draw(live, 1).every(([x]) => x >= 0)).toBe(true)
   // No more room for it.
   hear(live, at('command', { shell: 'running', helpers: [0, 1, 2] }))
   play(live, 3, 30)
@@ -129,6 +131,10 @@ const alone = () => {
   }
 }
 
+/** The note that says how a job in the background ended. */
+const over = (call: ReturnType<typeof alone>['call'], id: string, status = 'completed'): Promise<unknown> =>
+  call('prompt.submit', { text: `<task-notification>\n<task-id>${id}</task-id>\n<status>${status}</status>\n</task-notification>`, origin: { kind: 'task-notification' } })
+
 test('an agent that was at work before he could see it start has its mini, and so does one no list has', async () => {
   const { call, steps, crew } = alone()
   await call('session.load', { door: 'clear' })
@@ -140,6 +146,15 @@ test('an agent that was at work before he could see it start has its mini, and s
   await call('tool.call', { tool: 'Bash', tool_use_id: 'u1', agentId: 'w2' }, { result: {} })
   expect(crew()?.helpers.length).toBe(before + 2)
   for (const id of ['w1', 'w2']) await call('turn.complete', { turnId: id, agentId: id, reason: 'answer', answer: '' })
+  // One whose end nobody reports is gone once the list has only commands left.
+  await call('tool.call', { tool: 'Bash', tool_use_id: 'u3', agentId: 'w3' }, { result: {} })
+  expect(crew()?.helpers.length).toBe(before + 1)
+  await call('classic.Stop', { background_tasks: [{ id: 'w', type: 'workflow', status: 'running' }] })
+  expect(crew()?.helpers.length).toBe(before + 1)
+  await call('classic.Stop', { background_tasks: [{ id: 'b', type: 'shell', status: 'running' }] })
+  expect(crew()?.helpers.length).toBe(before)
+  await over(call, 'w')
+  await over(call, 'b')
   // Anything late from one that is done doesn't bring it back.
   await call('tool.call', { tool: 'Bash', tool_use_id: 'u2', agentId: 'w2' }, { result: {} })
   expect(crew()?.helpers.length).toBe(before)
@@ -149,17 +164,15 @@ test('a workflow counts as running in the background until it is over, and so do
   const { call, crew } = alone()
   await call('session.load', { door: 'clear' })
   await call('turn.start', { turnId: 't1', text: '' })
-  const over = (id: string, status: string): Promise<unknown> =>
-    call('prompt.submit', { text: `<task-notification>\n<task-id>${id}</task-id>\n<status>${status}</status>\n</task-notification>`, origin: { kind: 'task-notification' } })
   const launched = { result: { status: 'async_launched', taskId: 'w1', runId: 'wf_1' } }
   expect(await call('tool.call', { tool: 'Workflow', tool_use_id: 'u1' }, launched)).toEqual(launched)
   expect(crew()?.shell).toBe('running')
-  await over('w1', 'completed')
+  await over(call, 'w1')
   expect(crew()?.shell).toBe('completed')
   // One he only finds on the list, such as after a reload. Agents there have a mini instead.
   await call('classic.Stop', { background_tasks: [{ id: 'w2', type: 'workflow', status: 'running' }, { id: 'a', type: 'subagent', status: 'running' }] })
   expect(crew()?.shell).toBe('running')
-  await over('w2', 'failed')
+  await over(call, 'w2', 'failed')
   expect(crew()?.shell).toBe('failed')
   await call('tool.call', { tool: 'Bash', tool_use_id: 'u2', agentId: 'b' }, { result: { backgroundTaskId: 'b1' } })
   expect(crew()?.shell).toBe('running')

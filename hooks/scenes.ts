@@ -691,7 +691,8 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [] } = between
   const his = room * HELPER_WIDTH
   helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), between.isPeckish))
-  if (between.beside !== undefined) {
+  // As with a helper, there may be no room for it any more.
+  if (between.beside !== undefined && between.beside.place < room) {
     paint.origin = his - (between.beside.place + 1) * HELPER_WIDTH + BESIDE
     leftOn(between.beside)
   }
