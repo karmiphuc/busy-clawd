@@ -2,12 +2,15 @@ import { arrive } from './arrivals'
 import type { Act, Cut, Look, ScreenAct } from '../types'
 import { callDrops, compacting, gaveOut, goesOff, goodnight, leftOn, nightcap, NOTICED, ROUND, signal, signalRest, TRY, trying } from './cases'
 import type { LeftOn, Press } from './cases'
-import { IDLES, isIn } from './idles'
+import { isIn } from './idles'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Known, Plane, Reading, Show, Staged } from './mail'
 import { ownHat, worn } from './minis'
 import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, MINT, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
 import type { Look as Eyes, Part } from './pixels'
+import { PASTIMES } from './parties'
+import { chew, munch, nibble } from './snacks'
+import type { Snack } from './snacks'
 import { dress, sew } from './wardrobe'
 
 export { COMPUTERS, HEIGHT, HELPER_WIDTH, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './pixels'
@@ -545,7 +548,7 @@ const littleScreen = (x: number, y: number, kind: number, t: number): void => {
  * One helper, half his size, right up against a little laptop. With nothing on it has a hat in the color of its bar. Once
  * it is dressed, its laptop has that color instead, whatever it wears.
  */
-const helperAt = (left: number, helper: Helper, { color, worn: on }: Known): void => {
+const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, isPeckish = false): void => {
   const { id, age, cut, drop: down = 0, stride = 0, isBlinking, reads } = helper
   const leaving = cut === undefined && reads === undefined ? helper.leaving : undefined
   const { ey, isNodding } = reads === undefined ? { ey: 0, isNodding: false } : attends(reads)
@@ -611,6 +614,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known): voi
     } else if (isBlinking === true || isNodding) r(q - 1, top + 3, 2, 1, INK)
     else r(q, top + 2 + ey, 1, 2, INK)
   })
+  if (isPeckish && !isDone && reads === undefined) nibble(id, age, top)
 }
 export const isScreenAct = (scene: Scene): scene is ScreenAct => Object.hasOwn(SCREENS, scene)
 
@@ -644,6 +648,9 @@ export type Between = {
   outfit?: Look
   /** How he is turning up, and how many frames into it he is. */
   arriving?: { which: number; t: number } | undefined
+  /** What he keeps going with while he works: how much of it is there, from 0 to 1, and for how long. His minis may be peckish too. */
+  snack?: { what: Snack; by: number; t: number }
+  isPeckish?: boolean
 }
 
 /**
@@ -657,7 +664,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   const { helpers, room } = crew
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [] } = between
   const his = room * HELPER_WIDTH
-  helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id)))
+  helpers.filter(({ place, isHidden }) => place <= room - 1 && isHidden !== true).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), between.isPeckish))
   paint.origin = his + LEFT
   paint.drop = down
   dress(between.outfit, between.cap)
@@ -757,7 +764,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   else if (scene === 'compact') compacting(between.press ?? { n: Math.floor(t / ROUND), p: t % ROUND, up: 1, sat: 1 }, batchLine, isCalled)
   else {
     // Standing about, or passing the time with one of his idles.
-    const passing = idle === undefined ? undefined : IDLES[idle.which]
+    const passing = idle === undefined ? undefined : PASTIMES[idle.which]
     // He looks across at a helper whose work comes to nothing, and at the command he left running once it is over.
     const { over, how } = between.leftOn ?? {}
     const isGlad = over !== undefined && over > 5 && how === 'completed'
@@ -768,6 +775,8 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
       paint.into = 1
     }
   }
+  const { snack } = between
+  if (snack !== undefined && dressed.isSealed !== true && (isScreenAct(scene) || scene === 'think')) (munch.isAt(computer) ? munch.draw(computer, snack.what, snack.t, snack.by) : chew(snack.t, snack.by, computer))
   // Over a letter that takes him long.
   if (staged?.thought !== undefined) thoughtAt(hisBeat ?? 0, staged.thought.t, staged.thought.size)
   sew()

@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Act, Cut, Doing, Mail, OwnWork, ScreenAct, Shell, Stage } from '../types'
 import { actForTool, FOLLOWED, TO_SESSION } from './acts'
 import { nextArrival } from './arrivals'
-import { lookAfterReload, lookAgain, wornNow } from './closet'
+import { auto, lookAfterReload, lookAgain, wornNow } from './closet'
 import { LOOKS, nextLook, PAUSE_FOR } from './motion'
 import { COMPUTERS, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import { hangWardrobe, openWardrobe } from './window'
@@ -657,7 +657,7 @@ export const register: Register = on => {
     return (
       <Box width={0} height={0}>
         <Box position="absolute" anchor="above" right={3} bottom={0} width={columns} height={rows}>
-          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, everyone, ...(way !== undefined && { arrives: way }) }} />
+          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, everyone, isAuto: await read($, auto), ...(way !== undefined && { arrives: way }) }} />
         </Box>
       </Box>
     )

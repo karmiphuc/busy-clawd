@@ -216,4 +216,115 @@ export const CREWS: Record<string, Crew> = {
       { hat: 'cap', accessory: 'cinema' },
     ],
   },
+  // ---- For festivals ----
+  party: {
+    name: 'New Year',
+    him: { hat: 'year', clothes: 'tuxedo', accessory: 'partySpecs' },
+    minis: [
+      { hat: 'party', clothes: 'tuxedo' },
+      { hat: 'party', accessory: 'stars' },
+      { hat: 'year', accessory: 'partySpecs' },
+      { hat: 'top', clothes: 'tuxedo', accessory: 'monocleGlass' },
+      { hat: 'party', clothes: 'waistcoat', accessory: 'cheeks' },
+    ],
+  },
+  tet: {
+    name: 'Tết',
+    him: { hat: 'turban', clothes: 'tet' },
+    minis: [
+      { hat: 'conical', clothes: 'aodai' },
+      { hat: 'flower', clothes: 'tet', accessory: 'cheeks' },
+      { hat: 'turban', clothes: 'aodai' },
+      { hat: 'conical', clothes: 'tet' },
+      { hat: 'flower', clothes: 'aodai' },
+    ],
+  },
+  lunar: {
+    name: 'Lunar New Year',
+    him: { hat: 'mandarin', clothes: 'tang', accessory: 'moustache' },
+    minis: [
+      { hat: 'lion', clothes: 'tang' },
+      { hat: 'mandarin', clothes: 'tang' },
+      { hat: 'lion', accessory: 'cheeks' },
+      { hat: 'mandarin', clothes: 'tang', accessory: 'glasses' },
+      { hat: 'flower', clothes: 'tang' },
+    ],
+  },
+  raya: {
+    name: 'Hari Raya',
+    him: { hat: 'songkok', clothes: 'melayu' },
+    minis: [
+      { hat: 'songkok', clothes: 'melayu', accessory: 'glasses' },
+      { hat: 'flower', clothes: 'melayu' },
+      { hat: 'songkok', clothes: 'kurta' },
+      { hat: 'songkok' },
+      { hat: 'flower', clothes: 'kurta' },
+    ],
+  },
+  deepavali: {
+    name: 'Deepavali',
+    him: { hat: 'flower', clothes: 'kurta' },
+    minis: [
+      { clothes: 'kurta' },
+      { hat: 'flower', clothes: 'melayu' },
+      { hat: 'flower', clothes: 'kurta', accessory: 'cheeks' },
+      { clothes: 'kurta', accessory: 'glasses' },
+      { hat: 'flower', accessory: 'cheeks' },
+    ],
+  },
+  singapore: {
+    name: 'Singapore',
+    him: { hat: 'party', clothes: 'singapore', accessory: 'shades' },
+    minis: [
+      { hat: 'cap', clothes: 'singapore' },
+      { hat: 'party', clothes: 'singapore' },
+      { clothes: 'singapore', accessory: 'stars' },
+      { hat: 'headband', clothes: 'singapore' },
+      { hat: 'sailor', clothes: 'singapore' },
+    ],
+  },
+  malaysia: {
+    name: 'Malaysia',
+    him: { hat: 'songkok', clothes: 'malaysia' },
+    minis: [
+      { hat: 'cap', clothes: 'malaysia' },
+      { hat: 'songkok', clothes: 'malaysia', accessory: 'glasses' },
+      { clothes: 'malaysia', accessory: 'stars' },
+      { hat: 'party', clothes: 'malaysia' },
+      { hat: 'flower', clothes: 'malaysia' },
+    ],
+  },
+  vietnam: {
+    name: 'Vietnam',
+    him: { hat: 'conical', clothes: 'vietnam' },
+    minis: [
+      { hat: 'conical', clothes: 'vietnam', accessory: 'glasses' },
+      { hat: 'headband', clothes: 'vietnam' },
+      { clothes: 'vietnam', accessory: 'stars' },
+      { hat: 'conical', clothes: 'aodai', accessory: 'shades' },
+      { hat: 'cap', clothes: 'vietnam' },
+    ],
+  },
+  china: {
+    name: 'China',
+    him: { hat: 'mandarin', clothes: 'china' },
+    minis: [
+      { hat: 'cap', clothes: 'china' },
+      { hat: 'mandarin', clothes: 'china', accessory: 'glasses' },
+      { clothes: 'china', accessory: 'stars' },
+      { hat: 'party', clothes: 'china' },
+      { hat: 'headband', clothes: 'china' },
+    ],
+  },
+  moon: {
+    name: 'Mid-Autumn',
+    him: { hat: 'bunny', clothes: 'tang' },
+    minis: [
+      { hat: 'bunny', accessory: 'whiskers' },
+      { hat: 'bunny', clothes: 'aodai' },
+      { hat: 'lotus' },
+      { hat: 'bunny', clothes: 'tang', accessory: 'cheeks' },
+      { hat: 'bunny', clothes: 'kurta' },
+    ],
+  },
 }

@@ -106,6 +106,25 @@ const hat = (name: string, left: number, low: number, rows: readonly string[], i
   }
 }
 
+// A picture of each number, in the two colors they take turns in.
+const SHAPES = [
+  ['#####', '#####', '##.##', '##.##', '##.##', '#####', '#####'],
+  ['.###.', '.###.', '..##.', '..##.', '..##.', '.####', '.####'],
+  ['#####', '#####', '...##', '#####', '##...', '#####', '#####'],
+  ['#####', '#####', '...##', '.####', '...##', '#####', '#####'],
+  ['##.##', '##.##', '##.##', '#####', '#####', '...##', '...##'],
+  ['#####', '#####', '##...', '#####', '...##', '#####', '#####'],
+  ['#####', '##...', '##...', '#####', '##.##', '#####', '#####'],
+  ['#####', '#####', '...##', '..###', '..##.', '.##..', '.##..'],
+  ['#####', '##.##', '##.##', '#####', '##.##', '##.##', '#####'],
+  ['#####', '##.##', '##.##', '#####', '...##', '#####', '#####'],
+] as const
+const NUMBERS: readonly (readonly [Picture, Picture])[] = SHAPES.map(rows => ['o', 'e'].map(letter => picture(...rows.map(row => row.replaceAll('#', letter)))) as unknown as readonly [Picture, Picture])
+/** The same nearly twice as big, for one on its own. */
+const BIG_NUMBERS: readonly (readonly [Picture, Picture])[] = SHAPES.map(rows => ['o', 'e'].map(letter => picture(...rows.flatMap((row, i) => (i === 1 || i === 5 ? [row, row] : [row])).map(row => [...row].map(dot => (dot === '#' ? letter.repeat(2) : '..')).join('')))) as unknown as readonly [Picture, Picture])
+/** The year that a party in December or January is for. */
+const comingYear = (now = new Date()): number => now.getFullYear() + (now.getMonth() === 11 ? 1 : 0)
+
 export const HATS: Record<string, Hat> = {
   chef: hat(
     'Chef’s hat',
@@ -913,6 +932,22 @@ export const HATS: Record<string, Hat> = {
     ],
     ['......kWWk', '..kWWkkWW.', 'kWWkkW....', 'kkWWkkWWkk', 'kkkkkkkkkk', 'kWWWWkWWWk', 'kkkkkkkkkk'],
   ),
+
+  // ---- For festivals, and only for fun ----
+  turban: hat('Khăn đóng', -1, 1, ['.......nnnnnnnnnnnn.......', '....uuuuuuuuuuuuuuuuuu....', '...uuuuuuuuuuuuuuuuuuuu...', '.nnnnnnnnnnnnnnnnnnnnnnnn.', '.uuuuuuuuuuuuuuuuuuuuuuuu.', '.oooooooooooooooooooooooo.'], ['...nnnn...', '.uuuuuuuu.', 'nnnnnnnnnn', 'uuuuuuuuuu', 'oooooooooo']),
+  conical: hat('Nón lá', -3, 1, ['..............tt..............', '............hhhhhh............', '.........tttttttttttt.........', '......hhhhhhhhhhhhhhhhhh......', '...tttttttttttttttttttttttt...', 'hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh'], ['....tt....', '...hhhh...', '..tttttt..', '.hhhhhhhh.', 'tttttttttt']),
+  songkok: hat('Songkok', 2, 1, ['.KKKKKKKKKKKKKKKKKK.', 'kkkkkkkkkkkkkkkkkkkk', 'kkkkkkkkkkkkkkkkkkkk', 'kkkkkkkkkkkkkkkkkkkk', 'kkkkkkkkkkkkkkkkkkkk', 'kkkkkkkkkkkkkkkkkkkk', 'kkkkkkkkkkkkkkkkkkkk'], ['.KKKKKKKK.', 'kkkkkkkkkk', 'kkkkkkkkkk', 'kkkkkkkkkk', 'kkkkkkkkkk']),
+  mandarin: hat('Melon cap', 3, 1, ['........ee........', '........ee........', '.....kkkkkkkk.....', '...kkkkkkkkkkkk...', '..kkkkkkkkkkkkkk..', '..kkkkkkkkkkkkkk..', '.oooooooeeooooooo.', '.oooooooeeooooooo.'], ['....ee....', '..kkkkkk..', '.kkkkkkkk.', '.kkkkkkkk.', 'ooooeeoooo'], { back: { e: 'o' } }),
+  lion: hat('Lion dance head', -1, 1, ['...ooo..............ooo...', '..ooroo.....ee.....ooroo..', '..ooroorrrrreerrrrrooroo..', '...rrrrrrrrrrrrrrrrrrrr...', '..rroWWorrrrrrrrrroWWorr..', '..rroWiorrrooorrrroiWorr..', '.rrrroorrrrrrrrrrrroorrrr.', 'WWWWWWWWWWWWWWWWWWWWWWWWWW', '.WpWpWpWpWpWpWpWpWpWpWpWp.'], ['oo......oo', 'oorrrrrroo', 'rWirrrrWir', 'rrrroorrrr', 'WWWWWWWWWW'], { back: { i: 'r', W: 'W' } }),
+  lotus: hat('Lotus', 4, 1, ['.......cc.......', '......cccc......', '.cc..cccccc..cc.', '.cccccCccCccccc.', '..ccCccccccCcc..', '...cccccccccc...', '.gggggggggggggg.'], ['....cc....', 'c..cccc..c', 'cccCccCccc', '.cccccccc.', '.gggggggg.']),
+  rose: hat('Rose', 14, 1, ['..rrrr..', '.rrRRrr.', '.rRrrRr.', '.rrRRrr.', '..rrrr..', 'gg.gg...', '.ggg....'], ['..rrrr..', '.rrRRrr.', '.rRrrRr.', '.rrRRrr.', '..rrrr..', 'gg.gg...']),
+  lily: hat('White lily', 14, 1, ['w..w..w.', 'ww.w.ww.', '.wwoww..', '..www...', '...g....', '.ggg....'], ['w..w..w', 'ww.w.ww', '.wwoww.', '..www..', '...g...']),
+  pie: hat('Pie', 4, 1, ['...h..h..h..h...', '.hhhhhhhhhhhhhh.', '.htthhtthhtthht.', 'hhhhhhhhhhhhhhhh', '.TTTTTTTTTTTTTT.', '..yyyyyyyyyyyy..'], ['..h.hh.h..', '.hhhhhhhh.', 'hhthhthhth', 'hhhhhhhhhh', '.TTTTTTTT.']),
+  ...Object.fromEntries(
+    Array.from({ length: 10 }, (_, n): [string, Hat] => [`number${n}`, { name: `Number ${n}`, icon: (x, y) => NUMBERS[n]?.[0]?.(x + 2, y), draw: (x, y, away) => within(x - 20, -100, x + 44, y + 1, () => isBack() || BIG_NUMBERS[n]?.[n % 2]?.(x + 7, y - 8 + Math.round(9 * away))) }]),
+  ),
+  // The year that is just beginning, or about to.
+  year: { name: 'New year', icon: small(['oo.ee.oo', '.o.e.e.o', 'oo.e.e.o', 'o..e.e.o', 'oo.ee..o']), draw: (x, y, away) => within(x - 20, -100, x + 44, y + 1, () => { if (!isBack()) times(4, i => NUMBERS[Number(String(comingYear())[i])]?.[i % 2]?.(x + i * 6, y - 7 + Math.round(8 * away))) }) },
 }
 
 // ---- Clothes ----
@@ -977,6 +1012,21 @@ const BOW = picture('rrr..rrr', 'rrrRRrrr', 'rrr..rrr')
 const STRINGS = picture('WW.WW', '.WWW.', 'WW.WW')
 const TEN = picture('W.WWW', 'W.W.W', 'W.W.W', 'W.WWW')
 const STAR = picture('..o..', 'ooooo', '.ooo.', '.o.o.')
+const STAR_Y = picture('..Y..', 'YYYYY', '.YYY.', '.Y.Y.')
+const BIG_STAR = picture('...YY...', '...YY...', 'YYYYYYYY', '.YYYYYY.', '..YYYY..', '.YY..YY.')
+const COIN = picture('.o.', 'oRo', '.o.')
+const MOON_AND_STARS = picture('.WW..W..', 'WW..W.W.', '.WW.....')
+const CRESCENT_AND_STAR = picture('.YY.....', 'YY..Y.Y.', 'YY...Y..', 'YY..Y.Y.', '.YY.....')
+/** A long shirt with a high collar, which closes to one side, and a few flowers on it. */
+const aoDai = (at: number, top: number, trim: string, flower: string): void => {
+  r(at + 9, top, 6, 1, ink(trim))
+  ;[[14, 1], [15, 2], [16, 3]].forEach(([x = 0, down = 0]) => r(at + x, top + down, 1, 1, ink(trim)))
+  allRound(at, [[3, 3], [9, 4], [20, 4]], (x, down) => {
+    r(x, top + down, 2, 1, ink(trim))
+    r(x, top + down + 1, 2, 1, ink(flower))
+  })
+}
+
 
 /** Something he is inside of: wider than he is, from `left` pixels out to each side. */
 const around = (x: number, y: number, h: number, out: number, draw: (hem: number) => void): void =>
@@ -1449,6 +1499,42 @@ export const CLOTHES: Record<string, Clothes> = {
         ;[[3, 2], [15, 1], [9, 4], [20, 4]].forEach(([left = 0, top = 0]) => r(x + left + paint.turned, y + 10 + top, 3, 1, LINE))
       }),
   },
+  // ---- For festivals ----
+  tet: clothes('Red áo dài', ['rroooorrrr', 'rrrrrorrrr', 'rorrrrorrr', 'rrrrrrrrrr', 'rrrorrrror', 'rrrrrrrrrr'], 'r', (at, top) => aoDai(at, top, 'o', 'R'), sleeve('r', 'o')),
+  aodai: clothes('Blue áo dài', ['uuoooouuuu', 'uuuuuouuuu', 'uouuuuouuu', 'uuuuuuuuuu', 'uuuouuuuou', 'uuuuuuuuuu'], 'u', (at, top) => aoDai(at, top, 'o', 'n'), sleeve('u', 'o')),
+  tang: clothes('Tang suit', ['rrroooorrr', 'rrrroorrrr', 'rroooooorr', 'rrrroorrrr', 'rroooooorr', 'rrrroorrrr'], 'R', (at, top) => {
+    r(at + 9, top, 6, 1, GOLD)
+    r(at + 11.5, top + 1, 1, 20, GOLD)
+    ;[2, 4].forEach(down => r(at + 9, top + down, 6, 1, GOLD))
+    ;[3, 18].forEach(x => COIN(at + x, top + 2))
+  }, sleeve('R', 'o')),
+  melayu: clothes('Baju Melayu', ['qqqooooqqq', 'qqqqqqqqqq', 'qqqqqqqqqq', 'CoCoCoCoCo', 'oCoCoCoCoC', 'CoCoCoCoCo'], 'q', (at, top) => {
+    r(at + 10, top, 4, 1, GOLD)
+    r(at + 11.5, top + 1, 1, 1, GOLD)
+    // A woven sampin around his waist.
+    r(at - 24, top + 3, 72, 20, ink('C'))
+    r(at - 24, top + 3, 72, 1, GOLD)
+    allRound(at, [[1, 5], [5, 5], [9, 5], [13, 5], [17, 5], [21, 5]], (x, down) => r(x, top + down, 2, 1, GOLD))
+  }, sleeve('q')),
+  kurta: clothes('Kurta', ['VVooooooVV', 'VVVVooVVVV', 'VoVVooVVoV', 'VVVVooVVVV', 'VVoVVVVoVV', 'VVVVVVVVVV'], 'V', (at, top) => {
+    r(at + 8, top, 8, 1, GOLD)
+    r(at + 11, top + 1, 2, 4, GOLD)
+    allRound(at, [[2, 4], [5, 2], [18, 2], [21, 4]], (x, down) => r(x, top + down, 1, 1, GOLD))
+  }, sleeve('V', 'o')),
+  singapore: clothes('Singapore', ['rrrrrrrrrr', 'rWWrWrWrrr', 'rWrrrrrrrr', 'rWWrWrWrrr', 'WWWWWWWWWW', 'WWWWWWWWWW'], 'r', (at, top) => {
+    r(at - 24, top + 3, 72, 20, PAPER)
+    MOON_AND_STARS(at + 5, top)
+  }, sleeve('r')),
+  malaysia: clothes('Malaysia', ['nnnnnnrrrr', 'nonoonWWWW', 'nonnnnrrrr', 'nonoonWWWW', 'nnnnnnrrrr', 'WWWWWWWWWW'], 'r', (at, top) => {
+    times(6, i => r(at - 24, top + 1 + i * 2, 72, 1, PAPER))
+    r(at + 2, top, 10, 5, ink('n'))
+    CRESCENT_AND_STAR(at + 3, top)
+  }, sleeve('r', 'W')),
+  vietnam: clothes('Vietnam', ['rrrrrrrrrr', 'rrrrYYrrrr', 'rrYYYYYYrr', 'rrrYYYYrrr', 'rrrYrrYrrr', 'rrrrrrrrrr'], 'r', (at, top) => BIG_STAR(at + 8, top), sleeve('r')),
+  china: clothes('China', ['rrYrrYrrrr', 'YYYYYrYrrr', 'rYYYrrYrrr', 'rYrYrYrrrr', 'rrrrrrrrrr', 'rrrrrrrrrr'], 'r', (at, top) => {
+    STAR_Y(at + 3, top + 1)
+    ;[[10, 0], [12, 1], [12, 3], [10, 5]].forEach(([x = 0, down = 0]) => r(at + x, top + down, 1, 1, ink('Y')))
+  }, sleeve('r')),
 }
 
 // ---- Accessories ----
@@ -1494,6 +1580,7 @@ const nose = (left: number, gap: number): number => Math.round(left) + gap / 2 +
 const MOUSTACHE = picture('..ddd..ddd..', '.dddddddddd.', 'dddddddddddd', 'ddd..dd..ddd')
 const NOSE = picture('.rr.', 'rrrr', 'rrrr', '.rr.')
 const HEART = picture('.ccc..ccc.', 'cccccccccc', 'cccccccccc', 'cccccccccc', '.cccccccc.', '..cccccc..', '...cccc...', '....cc....')
+const STAR_GLASS = picture('...YY...', '...YY...', 'YYYYYYYY', '.YYYYYY.', '.YYYYYY.', '.YYYYYY.', 'YYY..YYY', 'YY....YY')
 const BOW_TIE = picture('uuu......uuu', 'uuuuunnuuuuu', 'uuuuunnuuuuu', 'uuuuunnuuuuu', 'uuu......uuu')
 const MEDAL = picture('uuu....uuu', '.uuu..uuu.', '..uuuuuu..', '..oooooo..', '.ooOOOOoo.', '.oOoooOoo.', '.ooOOOOoo.', '..oooooo..')
 const BADGE = picture('gg......gg', '.gg....gg.', '..gggggg..', 'wwwwwwwwww', 'wuuwllllww', 'wuuwwwwwww', 'wuuwlllwww', 'wwwwwwwwww')
@@ -1755,13 +1842,45 @@ export const ACCESSORIES: Record<string, Accessory> = {
     isOnMouth: true,
     face: (left, y, gap) => BEAK(nose(left, gap) - 5, y + 3),
   },
+  stars: {
+    name: 'Star glasses',
+    icon: small(['..Y....Y..', 'YYYYYYYYYY', '.YYY..YYY.', '.Y.Y..Y.Y.']),
+    face: (left, y, gap) => {
+      r(left + 4, y + 1, gap - 6, 1, ink('Y'))
+      STAR_GLASS(left - 3, y - 3)
+      STAR_GLASS(left + gap - 3, y - 3)
+    },
+  },
+  partySpecs: {
+    name: 'Party glasses',
+    icon: small(['cccc..cccc', 'cWWc..cWWc', 'cWWccccWWc', 'cWWc..cWWc', 'cccc..cccc']),
+    face: (left, y, gap) => {
+      r(left + 4, y + 1, gap - 6, 1, ink('C'))
+      ;[left, left + gap].forEach(x => {
+        r(x - 3, y - 1, 8, 7, ink('C'))
+        r(x - 2, y, 6, 5, PAPER)
+      })
+    },
+  },
+  disguise: {
+    name: 'Nose and glasses',
+    icon: small(['.dd....dd.', 'kWWk..kWWk', 'kWWkeekWWk', '.kk.ee.kk.', '..dddddd..', '.dddddddd.']),
+    isOnMouth: true,
+    face: (left, y, gap) => {
+      r(left + 4, y + 1, gap - 6, 1, ink('k'))
+      SPECS(left - 3, y - 2)
+      SPECS(left + gap - 3, y - 2)
+      r(nose(left, gap) - 2, y + 1, 4, 4, ink('e'))
+      r(nose(left, gap) - 5, y + 5, 10, 2, ink('d'))
+    },
+  },
 }
 
 // ---- One thing on another ----
 
-const REDS = ['robe', 'gift', 'christmas', 'santa', 'varsity', 'strawberry', 'melon', 'hero']
+const REDS = ['robe', 'gift', 'christmas', 'santa', 'varsity', 'strawberry', 'melon', 'hero', 'tet', 'tang', 'singapore', 'malaysia', 'vietnam', 'china']
 const YELLOWS = ['bee', 'raincoat', 'duckling']
-const BLUES = ['dungarees', 'apron', 'football']
+const BLUES = ['dungarees', 'apron', 'football', 'aodai']
 const DARKS = ['suit', 'gown', 'tuxedo', 'skeleton', 'penguin']
 const [DARK_RED, DARK_BLUE, DARK_GOLD] = ['#7a1a26', '#26344f', '#8f5d3b'] as const
 /** What melts into which clothes, and under which hats, and the color of the thin line around it then. */

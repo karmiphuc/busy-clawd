@@ -5,6 +5,7 @@ import type { LeftOn, Press } from './cases'
 import { holdsWork, isReading } from './mail'
 import type { Plane, Reading, Show } from './mail'
 import { IDLES } from './idles'
+import { PASTIMES } from './parties'
 import { handsRest, HEIGHT, isScreenAct, JUMP, restOf } from './scenes'
 import type { Between, Helper, Idle, Scene, Shown } from './scenes'
 import { isSameLook, NOBODY, NOTHING } from './wardrobe'
@@ -189,6 +190,8 @@ export type Live = {
   idle?: Idle & { away?: number }
   untilIdle: number
   lately: number[]
+  /** Picks the next one for a day like this, if it is up to him. */
+  picks?: ((lately: readonly number[]) => number | undefined) | undefined
 }
 
 /** Starts off quickly, goes a touch too far and settles. */
@@ -354,13 +357,13 @@ const passTime = (live: Live, isWatched: boolean): void => {
   if (live.idle !== undefined) {
     if (live.idle.away !== undefined) return
     live.idle.t += 1
-    if (live.idle.t < (IDLES[live.idle.which]?.lasts ?? 0)) return
+    if (live.idle.t < (PASTIMES[live.idle.which]?.lasts ?? 0)) return
     delete live.idle
     live.untilIdle = IDLE_GAP
   } else if (live.untilIdle > 0) live.untilIdle -= 1
   else if (isWatched) {
     const fresh = IDLES.map((_, i) => i).filter(i => !live.lately.includes(i))
-    const which = fresh[Math.floor(Math.random() * fresh.length)] ?? 0
+    const which = live.picks?.(live.lately) ?? fresh[Math.floor(Math.random() * fresh.length)] ?? 0
     live.idle = { which, t: 0 }
     live.lately = [which, ...live.lately].slice(0, REMEMBERS)
   }

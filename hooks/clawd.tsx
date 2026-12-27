@@ -7,33 +7,39 @@ import type { Live } from './motion'
 import { deliver } from './post'
 import { frame, HEIGHT, HELPER_WIDTH, JUMP, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
+import { feel, newMood, nibbles, picks, snackOf } from './moods'
+import type { Mood } from './moods'
 import { everyoneFrom } from './wardrobe'
 
-type Props = Doing & { room: number; everyone?: Everyone; arrives?: number }
+type Props = Doing & { room: number; everyone?: Everyone; arrives?: number; isAuto?: boolean }
 
-const draw = (live: Live, room: number, isStill: boolean): Part[] => {
+const draw = (live: Live, mood: Mood, room: number, isStill: boolean): Part[] => {
   const shown = isStill && live.shown !== undefined ? { act: live.shown.act, t: 18 } : live.shown
   const helpers = isStill ? live.helpers.map(helper => ({ ...helper, age: 60, isBlinking: false, ...(helper.leaving !== undefined && { leaving: helper.cut === undefined ? JUMP : 3 }) })) : typing(live)
   greet(live, isStill)
-  const between = isStill ? stillOf(live) : betweenOf(live)
+  const between = { ...(isStill ? stillOf(live) : betweenOf(live)), ...snackOf(mood) }
 
   return frame(live.scene, isStill ? 18 : timeOf(live), live.computer, shown, { helpers, room }, dropOf(live), isStill ? undefined : idleOf(live), !isStill && live.lids.shut > 0, between)
 }
 
 /** Each drawn Clawd's own progress, kept beside its surface because a surface's state is read-only. */
-const lives = new WeakMap<object, { live: Live; room: number }>()
+const lives = new WeakMap<object, { live: Live; mood: Mood; room: number }>()
 
 /** What was last drawn, and for how many helpers there was room then. */
 type Drawn = { parts: Part[]; room: number }
 
-const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, ...doing }, surface) => {
+const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, isAuto = false, ...doing }, surface) => {
   const { Box } = surface.elements
   const everyone = everyoneFrom(kept)
   let mine = lives.get(surface)
 
   if (mine === undefined) {
-    const fresh = { live: begin(doing, everyone, arrives), room }
-    const { live } = fresh
+    const fresh = { live: begin(doing, everyone, arrives), mood: newMood(everyone), room }
+    const { live, mood } = fresh
+    picks(live, mood, everyone, isAuto)
+    // The first time he is simply dressed already, and so are his minis.
+    live.outfit = live.wants.him
+    live.helpers.forEach(helper => { helper.wears = live.wants.minis[helper.look] ?? helper.wears })
     mine = fresh
     lives.set(surface, fresh)
     let drawn = ''
@@ -45,14 +51,16 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, ...d
       frames = (frames + 1) % FRAMES_PER_TICK
       const isStill = surface.isMotionReduced
       // He only passes the time while there is someone to see it, and motion is welcome.
+      if (frames === 0) feel(live, mood, isStill)
       if (frames === 0) tick(live, surface.isWindowFocused && !isStill)
       deliver(live, fresh.room, isStill)
       move(live, fresh.room, isStill)
       step(live, isStill)
+      nibbles(live, mood, isStill)
       if (isLate) return
       // Between ticks there is only something new to draw while someone is on the move.
       if (frames !== 0 && !isMoving(live) && !isGreeting(live)) return
-      const parts = draw(live, fresh.room, isStill)
+      const parts = draw(live, mood, fresh.room, isStill)
       const key = JSON.stringify(parts)
 
       if (key !== drawn) {
@@ -60,14 +68,14 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, everyone: kept, arrives, ...d
         surface.setState({ parts, room: fresh.room })
       }
     })
-    surface.onPointer(event => press(live, fresh.room, event, () => draw(live, fresh.room, surface.isMotionReduced), () => surface.post({ wardrobe: true })))
+    surface.onPointer(event => press(live, fresh.room, event, () => draw(live, mood, fresh.room, surface.isMotionReduced), () => surface.post({ wardrobe: true })))
   } else {
-    mine.live.wants = everyone
+    picks(mine.live, mine.mood, everyone, isAuto)
     hear(mine.live, doing)
   }
 
   // A resize moves his own left edge, so what was drawn for the old width is no use.
-  const parts = surface.state?.room === room ? surface.state.parts : draw(mine.live, room, surface.isMotionReduced)
+  const parts = surface.state?.room === room ? surface.state.parts : draw(mine.live, mine.mood, room, surface.isMotionReduced)
   mine.room = room
   const width = WIDTH + room * HELPER_WIDTH
 

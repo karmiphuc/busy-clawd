@@ -1,17 +1,19 @@
 import { BLUE, body, CLAY, dressed, ease, edge, eyes, GOLD, GRAY, GREEN, HAND, hand, INK, legs, LINE, paint, PALE, PAPER, pick, r, RED, stub, times, within } from './pixels'
 import type { Look } from './pixels'
+import type { Festival } from './festivals'
 
 /**
  * Small ways to pass the time. Each is a few quiet seconds, close to him and no taller than his thoughts, and starts and
- * ends with him just standing there. When something comes up, `paint.into` falls from 1 to 0 and he puts it away.
+ * ends with him just standing there. When something comes up, `paint.into` falls from 1 to 0 and he puts it away. `when` is
+ * for the days it belongs to.
  */
-export type Pastime = { name: string; lasts: number; draw: (t: number) => void }
+export type Pastime = { name: string; lasts: number; draw: (t: number) => void; when?: readonly Festival[] }
 
 const PINK = '#ee8fb4'
 
 /** Up over the first moments of a pastime, back down over its last. */
 export const during = (t: number, from: number, to: number, soft = 4): number => ease(t, from, from + soft) - ease(t, to - soft, to)
-const wave = (t: number, period: number): number => Math.sin((t / period) * Math.PI * 2)
+export const wave = (t: number, period: number): number => Math.sin((t / period) * Math.PI * 2)
 export const isIn = (t: number, from: number, to: number): boolean => t >= from && t < to
 
 type Pose = {
@@ -48,7 +50,7 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
   if (look !== 'none') eyes(16 + at + ex * into, 32 + give + ey * into, into < 0.5 ? 'open' : look, 14)
 }
 /** Something he has with him, which goes down behind the message box as he puts it away, or off over the top. */
-const thing = (draw: () => void, away = 24): void => {
+export const thing = (draw: () => void, away = 24): void => {
   const { drop } = paint
   paint.drop += away * (1 - paint.into)
   draw()

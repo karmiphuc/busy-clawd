@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import type { Everyone, Look, Shown } from '../types'
-import { forgetLook, saveLook, wearOn, wornNow } from './closet'
+import { auto, forgetLook, letChoose, saveLook, wearOn, wornNow } from './closet'
 import { CREWS } from './crews'
 import { BLUE, body, CLAY, eyes, GOLD, GREEN, INK, LEFT, legs, paint, pick, r, RED, stub } from './pixels'
 import type { Part } from './pixels'
@@ -290,7 +290,10 @@ export function hangWardrobe(on: On): void {
     const { tab, who, part } = view
     const show = (next: Partial<Shown>) => () => update($, shown, before => ({ ...before, ...next }))
     const look = lookOf(now, who)
-    const names = namesOf(look).join(', ') || 'nothing on'
+    const isAuto = await read($, auto)
+    const names = namesOf(look).join(', ') || (isAuto ? 'chooses for himself' : 'nothing on')
+    const chooses = isAuto ? '✓ Dress themselves by the day' : 'Let them dress themselves by the day'
+    const flip = (): Promise<void> => letChoose($, !isAuto)
     const isAnyoneDressed = [now.him, ...now.minis].some(one => idOf(one) !== NOTHING)
     const isSaved = favourites.some(one => idOfAll(one) === idOfAll(now))
     const undress = `Undress ${who === 0 ? 'Clawd' : `mini ${who}`}`
@@ -317,6 +320,7 @@ export function hangWardrobe(on: On): void {
           <Text>
             {titleOf(who)}: {names}
           </Text>
+          <Button key="auto" plain label={chooses} onPress={flip} />
           {isAnyoneDressed && <Button key="star" plain label={star} onPress={keepOrDrop} />}
           {idOf(look) !== NOTHING && <Button key="undress" plain label={undress} onPress={() => change($, before => withLook(before, who, {}))} />}
           {isAnyoneDressed && <Button key="undress-all" plain label="Undress everyone" onPress={() => wearOn($, NOBODY)} />}
@@ -384,6 +388,7 @@ export function hangWardrobe(on: On): void {
           </Text>
         </Box>
         <Box marginTop={0.5} minHeight={isNarrow ? 2.4 : 1.2} flexWrap="wrap" justifyContent="center" alignItems="flex-start" columnGap={1.5} rowGap={0.4}>
+          <Button key="auto" plain dimColor label={chooses} onPress={flip} />
           {isAnyoneDressed && <Button key="star" plain dimColor label={star} onPress={keepOrDrop} />}
           {isAnyoneDressed && (
             <Box flexWrap="wrap" justifyContent="center" columnGap={1.5} rowGap={0.4}>
