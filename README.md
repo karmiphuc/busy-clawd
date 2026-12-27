@@ -173,7 +173,7 @@ They keep it on in all your sessions, and after a restart.
 - **While he works** the small terminal stands in the first free place beside him, to the left of his subagents.
 - **In a narrow window** nobody has a desk: they sit close together with laptops on their laps, and he moves over to make room. What he is doing shows on the back of his: a prompt, code, a page, a globe, or a letter for a message.
 - **With nothing to do** he now and then puts up a sign, to tease, cheer you up or beg for tokens. They are all in `hooks/signs.ts`, and yours are easily added.
-- **Delivery riders** in green are a team in the wardrobe, and on one working day in five they wear that rather than suits.
+- **Delivery riders** in green are a team in the wardrobe, and on one working day in five they wear that rather than suits. Whatever he has on, one of them may pull up on a scooter with a parcel or his dinner.
 - **Workflows** have a mini for each agent at work, and the small terminal stays on until the whole workflow is over. What a subagent leaves running counts as well.
 - **The small terminal** also covers commands that Claude Code moves to the background itself. It ends with a green tick, or a red cross if the command failed. If nothing has been heard of a command for two hours it goes dark, and it comes back after the next response if the command does still run.
 - **Compacting** shows for `/compact`, for the compaction Claude Code does by itself, and for one a mod asks for, but not for a subagent's own. With something else to do he is off the laptop within about a second.

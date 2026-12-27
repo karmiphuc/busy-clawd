@@ -1653,9 +1653,9 @@ const pair = (across: number, up: number, ...rows: readonly string[]): ((x: numb
 const WINGS = pair(9, 1, '.www.....', 'wwwww....', 'wwwwwww..', '.wwwwwwww', '.wwwwwwww', '...wwwwww', '....wwwww')
 /** What shows of a big square box on his back, past one shoulder, and the straps it hangs from. */
 const BOX_SIDE = picture('kkkkkkkk', 'kJJJJJJJ', 'kJJJJJJJ', 'kkkkkkkk', 'kjjjjjjj', 'kjjjjjjj', 'kLLLLLLL', 'kLLLLLLL', 'kjjjjjjj', 'kjjjjjjj', 'kkkkkkkk')
-const BOX = (x: number, y: number): void => {
+const BOX = (x: number, y: number, h: number): void => {
   BOX_SIDE(x - 8, y + 1)
-  onFront(x, at => [3, 20].forEach(across => r(at + across, y + 10, 1, 14, ink('k'))))
+  onFront(x, at => [3, 20].forEach(across => r(at + across, y + 10, 1, Math.max(0, h - 10), ink('k'))))
 }
 const BAT_WINGS = pair(9, 1, 'v........', 'vv.....vv', 'vvvv.vvvv', 'vvvvvvvvv', '.vvvvvvvv', '.vv.vv.vv', '.v...v..v')
 
