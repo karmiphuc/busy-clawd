@@ -1027,8 +1027,8 @@ const flare = (x: number, y: number, h: number, color: string, trim = color): vo
     }),
   )
 
-/** On its way already. */
-const EMBLEM = picture('WW..WW....', '.WW..WW...', '..WW..WW..', '.WW..WW...', 'WW..WW....')
+/** A plain block letter. */
+const EMBLEM = picture('.WWWWWW.', 'WW......', 'WW..WWWW', 'WW....WW', '.WWWWWW.')
 const BOW = picture('rrr..rrr', 'rrrRRrrr', 'rrr..rrr')
 const STRINGS = picture('WW.WW', '.WWW.', 'WW.WW')
 const TEN = picture('W.WWW', 'W.W.W', 'W.W.W', 'W.WWW')
@@ -1094,7 +1094,7 @@ export const CLOTHES: Record<string, Clothes> = {
   }),
   rider: clothes(
     'Delivery rider',
-    ['jjjJxxJjjj', 'jWjjWjjjjj', 'jjWjjWjjjj', 'jWjjWjjjjj', 'jjjjjjjjjj', 'LLLLLLLLLL'],
+    ['jjjJxxJjjj', 'jjjWWWWjjj', 'jjWjjjjjjj', 'jjWjjWWjjj', 'jjjWWWWjjj', 'LLLLLLLLLL'],
     'j',
     (at, top, hem) => {
       r(at + 8, top, 8, 1, CLAY)
